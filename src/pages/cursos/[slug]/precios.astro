@@ -6,7 +6,7 @@ import HourPricePicker from "@/components/HourPricePicker.astro";
 import { PAA_HOUR_PACKAGES, PAA_ESSENTIAL_PRICE_MXN } from "@/data/hour-packages";
 import { PROGRAMS } from "@/data/programs";
 import { SITE } from "@/data/site";
-import { breadcrumbSchema, faqSchema } from "@/lib/schema";
+import { faqSchema } from "@/lib/schema";
 
 export function getStaticPaths() {
   return PROGRAMS.map((program) => ({
@@ -216,12 +216,6 @@ if (isSat || isPaa) {
 
 const schema = [
   faqSchema(faqs),
-  breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Cursos", url: `${SITE.url}/cursos` },
-    { name: EXAM, url: `${SITE.url}/cursos/${program.slug}` },
-    { name: "Precios", url: `${SITE.url}/cursos/${program.slug}/precios` },
-  ]),
 ];
 ---
 

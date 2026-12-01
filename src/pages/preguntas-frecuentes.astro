@@ -2,20 +2,13 @@
 import Base from "@/layouts/Base.astro";
 import FAQList from "@/components/FAQList.astro";
 import { FAQS, FAQ_CATEGORIES } from "@/data/faqs";
-import { SITE } from "@/data/site";
-import { breadcrumbSchema, faqSchema } from "@/lib/schema";
+import { faqSchema } from "@/lib/schema";
 ---
 
 <Base
   title="Preguntas frecuentes | Professional Academy"
   description="Respuestas sobre nuestros cursos, la Garantía de Puntaje, los pagos a meses y la plataforma de clases de Professional Academy."
-  schema={[
-    faqSchema(FAQS.map(({ q, a }) => ({ q, a }))),
-    breadcrumbSchema([
-      { name: "Inicio", url: SITE.url },
-      { name: "Preguntas frecuentes", url: `${SITE.url}/preguntas-frecuentes` },
-    ]),
-  ]}
+  schema={[faqSchema(FAQS.map(({ q, a }) => ({ q, a })))]}
 >
   <section class="pt-36 pb-14">
     <div class="container-edge">

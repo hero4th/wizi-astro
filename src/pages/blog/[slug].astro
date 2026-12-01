@@ -47,10 +47,10 @@ const schema = [
     image: post.data.image,
     author: post.data.author,
   }),
+  // Same trail as the visible breadcrumb above the title.
   breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
     { name: "Blog", url: `${SITE.url}/blog` },
-    { name: post.data.title, url },
+    { name: post.data.category, url: `${SITE.url}/blog/categoria/${post.data.categorySlug}` },
   ]),
 ];
 ---

@@ -1,18 +1,6 @@
 ---
 import FAQList from "@/components/FAQList.astro";
-import { FAQS } from "@/data/faqs";
-
-// En la home solo van las preguntas que más influyen en la decisión.
-const featured = FAQS.filter((f) =>
-  [
-    "¿Qué es Professional Academy?",
-    "¿En qué consiste la Garantía de Satisfacción Total?",
-    "¿Puedo pagar a plazos?",
-    "¿Las clases son individuales o grupales?",
-    "¿Ofrecen una evaluación gratis?",
-    "¿Puedo elegir mis horarios?",
-  ].includes(f.q)
-);
+import { HOME_FAQS } from "@/data/faqs";
 ---
 
 <section
@@ -39,7 +27,7 @@ const featured = FAQS.filter((f) =>
     </div>
 
     <div data-reveal>
-      <FAQList faqs={featured} name="faq-home" variant="dark" />
+      <FAQList faqs={HOME_FAQS} name="faq-home" variant="dark" />
     </div>
   </div>
 </section>

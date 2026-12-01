@@ -2,8 +2,6 @@
 import Base from "@/layouts/Base.astro";
 import { PROGRAMS } from "@/data/programs";
 import { CATEGORIES } from "@/data/categories";
-import { SITE } from "@/data/site";
-import { breadcrumbSchema } from "@/lib/schema";
 import { getPublishedPosts } from "@/lib/blog";
 
 const posts = await getPublishedPosts();
@@ -44,10 +42,6 @@ const groups = [
 <Base
   title="Mapa de sitio | Professional Academy"
   description="Encuentra rápidamente todas las páginas de Professional Academy organizadas por sección: cursos, blog, precios y contacto."
-  schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Mapa de sitio", url: `${SITE.url}/mapa-del-sitio` },
-  ])]}
   stickyCta={false}
 >
   <section class="pt-36 pb-24">

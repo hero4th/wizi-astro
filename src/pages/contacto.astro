@@ -2,7 +2,7 @@
 import Base from "@/layouts/Base.astro";
 import { Icon } from "astro-icon/components";
 import { SITE } from "@/data/site";
-import { breadcrumbSchema, localBusinessSchema } from "@/lib/schema";
+import { localBusinessSchema } from "@/lib/schema";
 
 const cursos = ["TOEFL iBT", "SAT", "GRE", "GMAT", "PAA"];
 
@@ -49,10 +49,7 @@ const channels = [
 <Base
   title="Contacto | Professional Academy"
   description="Pide informes y agenda tu evaluación diagnóstica gratuita de TOEFL, SAT, GRE, GMAT o PAA. Te atendemos por WhatsApp, teléfono o correo."
-  schema={[localBusinessSchema(), breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Contacto", url: `${SITE.url}/contacto` },
-  ])]}
+  schema={[localBusinessSchema({ email: true })]}
   stickyCta={false}
 >
   <!-- Banner con imagen de fondo -->

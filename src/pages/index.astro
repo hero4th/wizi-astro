@@ -12,14 +12,14 @@ import FinalCTA from "@/components/home/FinalCTA.astro";
 import MessageCTA from "@/components/home/MessageCTA.astro";
 
 import { SITE } from "@/data/site";
-import { FAQS } from "@/data/faqs";
+import { HOME_FAQS } from "@/data/faqs";
 import { faqSchema, localBusinessSchema } from "@/lib/schema";
 ---
 
 <Base
   title="Professional Academy | Cursos TOEFL, SAT, GRE, GMAT y PAA con Garantía"
   description={SITE.description}
-  schema={[localBusinessSchema(), faqSchema(FAQS.slice(0, 6).map(({ q, a }) => ({ q, a })))]}
+  schema={[localBusinessSchema(), faqSchema(HOME_FAQS.map(({ q, a }) => ({ q, a })))]}
 >
   <Hero />
   <Marquee />

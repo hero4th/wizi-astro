@@ -3,17 +3,11 @@ import Base from "@/layouts/Base.astro";
 import FinalCTA from "@/components/home/FinalCTA.astro";
 import WhyChooseUs from "@/components/home/WhyChooseUs.astro";
 import { TESTIMONIALS } from "@/data/testimonials";
-import { SITE } from "@/data/site";
-import { breadcrumbSchema } from "@/lib/schema";
 ---
 
 <Base
   title="Testimonios de alumnos | Professional Academy"
   description="Historias reales de alumnos que alcanzaron su puntaje objetivo en TOEFL, SAT, GRE, GMAT y PAA con Professional Academy."
-  schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Testimonios", url: `${SITE.url}/testimonios` },
-  ])]}
 >
   <!-- Hero con collage de alumnos al fondo -->
   <section id="testimonials-hero" class="relative overflow-hidden pt-40 pb-24 sm:pt-44">

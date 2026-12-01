@@ -1,17 +1,11 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { SITE } from "@/data/site";
-import { breadcrumbSchema } from "@/lib/schema";
 ---
 
 <Base
   title="Privacidad de Tesari Marketing | Professional Academy"
   description="Política de privacidad específica de Tesari Marketing: alcance, información tratada, proveedores, almacenamiento, conservación y contacto."
-  schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Tesari Marketing", url: `${SITE.url}/marketing-tesari` },
-    { name: "Privacidad", url: `${SITE.url}/marketing-tesari/privacidad` },
-  ])]}
   stickyCta={false}
 >
   <article class="pt-36 pb-24">

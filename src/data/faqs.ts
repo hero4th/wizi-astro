@@ -74,3 +74,15 @@ export const FAQS: FAQ[] = [
 ];
 
 export const FAQ_CATEGORIES = [...new Set(FAQS.map((f) => f.category))];
+
+// En la home solo van las preguntas que más influyen en la decisión.
+export const HOME_FAQS = FAQS.filter((f) =>
+  [
+    "¿Qué es Professional Academy?",
+    "¿En qué consiste la Garantía de Satisfacción Total?",
+    "¿Puedo pagar a plazos?",
+    "¿Las clases son individuales o grupales?",
+    "¿Ofrecen una evaluación gratis?",
+    "¿Puedo elegir mis horarios?",
+  ].includes(f.q)
+);

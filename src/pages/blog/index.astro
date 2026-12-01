@@ -4,8 +4,6 @@
 // requires a new deploy until the build hook is wired up.
 import Base from "@/layouts/Base.astro";
 import { getPublishedPosts, getBlogCategories } from "@/lib/blog";
-import { SITE } from "@/data/site";
-import { breadcrumbSchema } from "@/lib/schema";
 
 const posts = await getPublishedPosts();
 const activeCategories = await getBlogCategories(posts);
@@ -18,10 +16,6 @@ const shortFmt = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "shor
 <Base
   title="Blog de preparación académica | Professional Academy"
   description="Guías de TOEFL, SAT, GRE, GMAT y PAA, técnicas de estudio, procesos de admisión y recursos gratuitos, escritos por nuestros tutores expertos."
-  schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Blog", url: `${SITE.url}/blog` },
-  ])]}
 >
   <!-- Page header -->
   <section class="pt-36 pb-12">

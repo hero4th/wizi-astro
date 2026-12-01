@@ -38,7 +38,6 @@ const formatter = new Intl.DateTimeFormat("es-MX", { day: "numeric", month: "lon
   title={`${category.name}: artículos y guías | Blog Professional Academy`}
   description={category.description}
   schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
     { name: "Blog", url: `${SITE.url}/blog` },
     { name: category.name, url: `${SITE.url}/blog/categoria/${category.slug}` },
   ])]}

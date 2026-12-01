@@ -77,7 +77,7 @@ const paaPriceBenefits = [
 const paaTestimonials = TESTIMONIALS.filter((t) => t.program.toUpperCase() === "PAA");
 
 const schema = [
-  courseSchema(program),
+  courseSchema(program, { withPrice: !program.comparison }),
   faqSchema(program.faqs),
   breadcrumbSchema([
     { name: "Inicio", url: SITE.url },

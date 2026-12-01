@@ -1,16 +1,11 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { SITE } from "@/data/site";
-import { breadcrumbSchema } from "@/lib/schema";
 ---
 
 <Base
   title="Tesari Marketing | Herramienta interna de planeación publicitaria"
   description="Tesari Marketing es una herramienta interna para planear campañas publicitarias. Conoce su alcance, su funcionamiento previsto y su política de privacidad."
-  schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Tesari Marketing", url: `${SITE.url}/marketing-tesari` },
-  ])]}
   stickyCta={false}
 >
   <article class="pt-36 pb-24">

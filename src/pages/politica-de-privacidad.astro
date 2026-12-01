@@ -1,7 +1,6 @@
 ---
 import Base from "@/layouts/Base.astro";
 import { SITE } from "@/data/site";
-import { breadcrumbSchema } from "@/lib/schema";
 
 const sections = [
   {
@@ -34,10 +33,6 @@ const sections = [
 <Base
   title="Política de privacidad y manejo de datos personales | Professional Academy"
   description="Cómo protegemos y tratamos tus datos personales en Professional Academy, conforme a la Ley Federal de Transparencia y los lineamientos del INAI."
-  schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Política de privacidad", url: `${SITE.url}/politica-de-privacidad` },
-  ])]}
   stickyCta={false}
 >
   <article class="pt-36 pb-24">

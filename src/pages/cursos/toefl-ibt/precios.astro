@@ -3,7 +3,7 @@ import { Icon } from "astro-icon/components";
 import Base from "@/layouts/Base.astro";
 import FAQList from "@/components/FAQList.astro";
 import { SITE } from "@/data/site";
-import { breadcrumbSchema, faqSchema } from "@/lib/schema";
+import { faqSchema } from "@/lib/schema";
 
 const EXAM = "TOEFL iBT";
 
@@ -110,12 +110,6 @@ const faqs = [
 
 const schema = [
   faqSchema(faqs),
-  breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Cursos", url: `${SITE.url}/cursos` },
-    { name: EXAM, url: `${SITE.url}/cursos/toefl-ibt` },
-    { name: "Precios", url: `${SITE.url}/cursos/toefl-ibt/precios` },
-  ]),
 ];
 ---
 

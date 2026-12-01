@@ -3,8 +3,6 @@ import { Icon } from "astro-icon/components";
 import Base from "@/layouts/Base.astro";
 import FinalCTA from "@/components/home/FinalCTA.astro";
 import { PROGRAMS } from "@/data/programs";
-import { SITE } from "@/data/site";
-import { breadcrumbSchema } from "@/lib/schema";
 
 const fmt = (n: number) =>
   new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN", maximumFractionDigits: 0 }).format(n);
@@ -22,10 +20,6 @@ const included = [
 <Base
   title="Precios de nuestros cursos | Professional Academy"
   description="Precios transparentes de los cursos TOEFL iBT, SAT, GRE, GMAT y PAA. Pagos a meses disponibles y Garantía de Puntaje incluida en todos los programas."
-  schema={[breadcrumbSchema([
-    { name: "Inicio", url: SITE.url },
-    { name: "Precios", url: `${SITE.url}/precios` },
-  ])]}
 >
   <section class="pt-36 pb-16">
     <div class="container-edge">
