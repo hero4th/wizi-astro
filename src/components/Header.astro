@@ -2,7 +2,7 @@
 import { NAV_LINKS } from "@/data/site";
 const pathname = Astro.url.pathname;
 
-const courseSlugs = ["toefl-ibt", "sat", "gre", "gmat", "paa"];
+const courseSlugs = ["toefl-ibt", "sat", "gre", "gmat", "paa", "piense-ii", "act"];
 const activeSlug = courseSlugs.find((slug) => pathname === `/${slug}` || pathname.startsWith(`/${slug}/`));
 const priceHref = activeSlug ? `/${activeSlug}/precio/` : null;
 ---

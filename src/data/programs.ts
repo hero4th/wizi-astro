@@ -1,4 +1,3 @@
-import { PAA_ESSENTIAL_PRICE_MXN } from "./hour-packages";
 
 export interface ProgramSection {
   name: string;
@@ -40,7 +39,8 @@ export interface Program {
   skills: ProgramSection[];
   outcomes: string[];
   features: { title: string; detail: string }[];
-  faqs: { q: string; a: string }[];
+  /** Texto literal de Figma, aprobado así: no corregir redacción ni cifras sin confirmarlo con el cliente. */
+  faqs: { q: string; a: string; strong?: string }[];
   scoreScale: string;
   heroImage?: { src: string; width: number; height: number };
   /** Imágenes específicas para la página de curso rediseñada. */
@@ -103,10 +103,10 @@ export const PROGRAMS: Program[] = [
       { title: "Garantía de puntaje", detail: "Garantizamos +10 puntos sobre el puntaje diagnóstico inicial o te devolvemos el 100% de la inversión." },
     ],
     faqs: [
-      { q: "¿Qué incluye el curso TOEFL iBT?", a: "Acceso a la plataforma con simuladores idénticos al examen real, material oficial de ETS y retroalimentación personalizada 1 a 1 de speaking y writing." },
-      { q: "¿Tienen garantía de resultados?", a: "Sí. Garantizamos un aumento mínimo de 10 puntos sobre tu diagnóstico inicial. Si no lo logras al completar el curso, te devolvemos el 100% de tu inversión." },
-      { q: "¿Qué nivel de inglés necesito para iniciar?", a: "Ninguno en particular: el diagnóstico inicial define tu punto de partida y el plan se adapta a tu nivel actual, desde B1 hasta C1." },
-      { q: "¿Cuánto dura el programa de preparación?", a: "El programa estándar dura de 8 a 12 semanas según tu meta de puntaje y disponibilidad, con horarios totalmente flexibles." },
+      { q: "¿Qué incluye el curso TOEFL iBT?", a: "El curso se imparte en modalidad 100 % online, combinando clases personalizadas 1 a 1 en vivo con acceso 24/7 a nuestra plataforma de entrenamiento interactivo. Esto te permite estudiar a tu propio ritmo desde cualquier lugar y prepararte tanto si vas a presentar el examen en un centro autorizado como en la versión TOEFL iBT Home Edition." },
+      { q: "¿Cómo funciona la nueva escala de calificación del TOEFL iBT?", a: "Cada sección (Reading, Listening, Speaking y Writing) se califica en una nueva escala de 1 a 6, alineada directamente con el Marco Común Europeo de Referencia para las Lenguas (MCER / CEFR), donde un 5 equivale a nivel C1 y un 4 a B2. Tu puntaje total es el promedio de las cuatro secciones. Aunque hasta el 2028, ETS también incluye un puntaje total comparable en la escala tradicional de 0 a 120, donde la meta típica para admisiones internacionales competitivas es de 90+ puntos." },
+      { q: "¿Qué nivel de inglés necesito para inscribirme en al curso?", a: "Para aprovechar al máximo la estrategia del examen, recomendamos contar con un nivel de inglés intermedio (B1) o intermedio-alto (B2). Al iniciar, realizamos un diagnóstico preciso para medir tu punto de partida en cada habilidad y diseñar una ruta de estudio enfocada en llevarte al nivel B2+ o C1 requerido por las universidades internacionales." },
+      { q: "¿Cuál es la duración del curso y en cuándo estaré listo para el TOEFL?", a: "La duración recomendada del curso es de 4 a 12 semanas, dependiendo de tu nivel inicial de inglés, tu disponibilidad semanal y tu puntaje objetivo. Si ya cuentas con una base sólida (nivel B2), en 4 a 8 semanas de entrenamiento intensivo dominarás el formato adaptativo y los tiempos de respuesta para alcanzar tu meta." },
     ],
     heroImage: { src: "/images/hero-toefl-ibt.webp", width: 1200, height: 577 },
     guideImage: "/images/preparacion-paa.webp",
@@ -183,12 +183,12 @@ export const PROGRAMS: Program[] = [
       "Curso completo para el Digital SAT con simuladores adaptativos, técnicas de manejo de tiempo y tutorías personalizadas para admisión a universidades de Estados Unidos y el Tec de Monterrey.",
     metaTitle: "Curso SAT Digital Garantizado | Clases 1 a 1 y Simuladores",
     metaDescription:
-      "Prepara el Digital SAT con simuladores adaptativos, clases 1 a 1 y garantía de puntaje. Planes desde $2,490 MXN para universidades de EE. UU.",
-    priceFromMXN: 2490,
+      "Prepara el Digital SAT con simuladores adaptativos, clases 1 a 1 y garantía de puntaje. Planes desde $4,900 MXN para universidades de EE. UU.",
+    priceFromMXN: 4900,
     priceToMXN: 29000,
     audience: "Estudiantes de preparatoria que buscan admisión en universidades de EE. UU. o programas internacionales.",
     guarantee: "Si tu puntuación en el examen oficial es menor al 90% del total o no eres admitido, te devolvemos el 100% de tu inversión.",
-    priceMXN: PAA_ESSENTIAL_PRICE_MXN,
+    priceMXN: 4900,
     sessions: 40,
     exercises: 5000,
     evaluations: 20,
@@ -214,9 +214,9 @@ export const PROGRAMS: Program[] = [
     ],
     faqs: [
       { q: "¿Qué incluye el programa de preparación SAT?", a: "Acceso ilimitado a nuestra plataforma con simuladores interactivos, bancos de ejercicios por sección (Reading and Writing y Math) y retroalimentación personalizada de expertos para las preguntas más difíciles." },
-      { q: "¿Cómo funciona la garantía de puntaje?", a: "Estamos tan seguros de nuestra metodología que si tu puntuación oficial en el SAT es menor al 90% del total o no eres admitido después de completar el curso, te devolvemos el 100% de tu inversión. Nuestro objetivo es asegurar tu lugar en la universidad." },
-      { q: "¿De qué manera se puntúa el examen SAT?", a: "El SAT se califica en una escala total de 400 a 1600 puntos, que se obtiene sumando los resultados de sus dos secciones principales: Reading and Writing, que va de 200 a 800 puntos, y Math, que también va de 200 a 800 puntos. Solo las preguntas correctas suman puntos, por lo que siempre conviene contestar todas las preguntas." },
-      { q: "¿Cuánto dura el programa de preparación?", a: "El programa está diseñado para completarse de manera óptima en las horas contratadas, dedicando breves momentos a la semana. Sin embargo, si necesitas una preparación más flexible, puedes contratar más horas y avanzar a tu propio ritmo." },
+      { q: "¿Cómo funciona la garantía de puntaje?", a: "Si tras completar tu programa de preparación y los simuladores asignados no logras aumentar al menos 100 puntos respecto a tu puntaje diagnóstico inicial, te devolvemos el 100% de tu inversión. Nuestro compromiso es garantizar un avance tangible en tu desempeño." },
+      { q: "¿Cómo se puntúa el Digital SAT y qué puntaje necesito para entrar?", a: "El Digital SAT se califica en una escala de 400 a 1600 puntos, dividida en dos secciones: Reading and Writing (200–800) y Math (200–800). Para admisión en universidades competitivas en México (como Tec de Monterrey, ITAM o UDEM) se suele requerir entre 1200 y 1350 puntos, mientras que para becas de excelencia o universidades top en EE. UU. se recomienda superar los 1400 puntos." },
+      { q: "¿Cuál es el costo del examen SAT y cómo me registro en College Board?", a: "El registro se realiza directamente en la página oficial de College Board con al menos un mes de anticipación. El examen tiene un costo aproximado de $68 USD (más una tarifa regional internacional si lo presentas fuera de EE. UU., sumando alrededor de $111 USD en total). En nuestro programa te asesoramos paso a paso para completar tu inscripción sin errores." },
     ],
     heroImage: { src: "/sat-hero.webp", width: 2000, height: 785 },
     guideImage: "/images/preparacion-paa.webp",
@@ -228,7 +228,7 @@ export const PROGRAMS: Program[] = [
     comparison: [
       { label: "Duración del curso", pa: "20 horas de clase 1:1 en vivo", trad: "8 semanas" },
       { label: "Herramientas", pa: "Acceso a plataforma premium", trad: "Libro limitado" },
-      { label: "Simuladores reales", pa: "20 exámenes de simulación", trad: "Bancos de preguntas" },
+      { label: "Simuladores reales", pa: "8 exámenes de simulación", trad: "Bancos de preguntas" },
       { label: "Sesiones de estudio", pa: "Horarios flexibles adaptables", trad: "Sujetas a disponibilidad" },
       { label: "Temario", pa: "Plan de estudio personalizado", trad: "Varía por programa" },
     ],
@@ -269,11 +269,11 @@ export const PROGRAMS: Program[] = [
       "Curso GRE garantizado: incrementa por lo menos 10 puntos o te devolvemos tu dinero. Preparación verbal, cuantitativa y de redacción analítica para maestrías y doctorados.",
     metaTitle: "Curso GRE Garantizado | +10 Puntos o Devolución del 100%",
     metaDescription:
-      "Prepárate para el GRE con clases 1 a 1, simuladores oficiales y garantía de +10 puntos sobre tu diagnóstico. Planes desde $2,490 MXN.",
+      "Prepárate para el GRE con clases 1 a 1, simuladores oficiales y garantía de +10 puntos sobre tu diagnóstico. Planes desde $4,900 MXN.",
     audience: "Profesionistas y egresados que aplican a maestrías y doctorados en el extranjero.",
     guarantee: "+10 puntos garantizados o te devolvemos el 100% de tu inversión.",
     priceMXN: 14990,
-    priceFromMXN: 2490,
+    priceFromMXN: 4900,
     priceToMXN: 29000,
     sessions: 40,
     exercises: 1500,
@@ -299,13 +299,12 @@ export const PROGRAMS: Program[] = [
       { title: "Garantía de puntaje", detail: "Garantizamos +10 puntos sobre el puntaje diagnóstico inicial o te devolvemos el 100% de la inversión." },
     ],
     faqs: [
-      { q: "¿Qué incluye el curso GRE?", a: "Acceso a la plataforma con simuladores idénticos al examen real, material oficial de ETS y retroalimentación personalizada 1 a 1 de redacción." },
-      { q: "¿Cómo funcionan las sesiones de feedback?", a: "Un experto revisa tus simulacros y ensayos con las rúbricas oficiales y diseña tu plan de mejora semanal." },
-      { q: "¿Tienen garantía de resultados?", a: "Sí. Si no incrementas al menos 10 puntos tras completar el curso, te devolvemos el 100% de tu inversión." },
-      { q: "¿Qué nivel de inglés necesito para iniciar?", a: "Recomendamos un nivel B2 de inglés. El diagnóstico inicial confirma tu punto de partida y ajusta el plan." },
-      { q: "¿Cuánto dura el programa de preparación?", a: "Entre 8 y 12 semanas según tu meta, con 40 sesiones de clase y horarios flexibles." },
+      { q: "¿Cuándo son las fechas del examen GRE?", a: "El GRE está disponible prácticamente todo el año. Puedes agendar tu fecha en centros autorizados o presentarlo en línea desde casa (GRE at Home), según la disponibilidad de tu ciudad y el calendario de ETS." },
+      { q: "¿Cuánto cuesta el examen GRE?", a: "La tarifa oficial establecida por ETS para el GRE General Test es de aproximadamente $220 USD (puede variar ligeramente según el país o servicios adicionales como reprogramación o envío de reportes extra). El costo del examen es independiente al curso de preparación." },
+      { q: "¿Cómo me registro para presentar el GRE?", a: "Debes crear una cuenta en el sitio web oficial de ETS, seleccionar GRE General Test, elegir si lo presentarás en un centro o en casa, seleccionar tu fecha y realizar el pago en línea. En nuestro curso te orientamos paso a paso para que agendes en el momento ideal." },
+      { q: "¿Cuál es el puntaje del GRE y qué calificación necesito?", a: "La escala oficial va de 260 a 340 puntos (sumando 130–170 en Verbal y 130–170 en Quantitative), más una calificación de 0 a 6 en Analytical Writing. Un puntaje competitivo suele ubicarse por encima de los 310–320 puntos, aunque el mínimo depende de la universidad y el programa de maestría o doctorado al que apliques." },
     ],
-    heroImage: { src: "/images/gre/hero.webp", width: 2524, height: 1532 },
+    heroImage: { src: "/images/gre/hero-figma.webp", width: 1974, height: 964 },
     guideImage: "/images/preparacion-paa.webp",
     guaranteeImage: "/images/gre/garantia.webp",
     skillsImage: "/images/gre/estudiante.webp",
@@ -367,11 +366,11 @@ export const PROGRAMS: Program[] = [
       "Curso GMAT Focus Edition con simuladores adaptativos, análisis de datos y estrategia por sección para admisión a las mejores escuelas de negocios del mundo.",
     metaTitle: "Curso GMAT Focus Edition | Preparación para MBA Garantizada",
     metaDescription:
-      "Prepara el GMAT Focus con clases 1 a 1, simuladores GMAC y garantía de +70 puntos sobre tu diagnóstico. Planes desde $2,490 MXN.",
+      "Prepara el GMAT Focus con clases 1 a 1, simuladores GMAC y garantía de +70 puntos sobre tu diagnóstico. Planes desde $4,900 MXN.",
     audience: "Profesionistas que aplican a MBA y maestrías en negocios en el extranjero o en México.",
     guarantee: "+70 puntos garantizados sobre tu diagnóstico inicial, o te devolvemos el 100% de tu inversión.",
     priceMXN: 14990,
-    priceFromMXN: 2490,
+    priceFromMXN: 4900,
     priceToMXN: 29000,
     sessions: 40,
     exercises: 1400,
@@ -397,12 +396,12 @@ export const PROGRAMS: Program[] = [
       { title: "Garantía de puntaje", detail: "Garantizamos +70 puntos sobre el puntaje diagnóstico inicial o te devolvemos el 100% de la inversión." },
     ],
     faqs: [
-      { q: "¿El curso cubre el GMAT Focus Edition?", a: "Sí, todo el programa está actualizado al Focus Edition: tres secciones de 45 minutos, sin essay y con la nueva sección de Data Insights." },
-      { q: "¿GMAT o GRE, cuál me conviene?", a: "Depende de tu programa objetivo. En la sesión de diagnóstico gratuita evaluamos tu perfil y te recomendamos el examen que maximice tu admisión." },
-      { q: "¿Cuánto dura la preparación?", a: "De 10 a 14 semanas en promedio, con 40 sesiones y horarios flexibles para profesionistas." },
-      { q: "¿Tienen garantía?", a: "Sí, garantizamos un aumento medible sobre tu diagnóstico inicial o te devolvemos el 100% de tu inversión." },
+      { q: "¿Cuál es la diferencia entre el GMAT (Focus Edition) y el GRE?", a: "El GMAT está diseñado exclusivamente para escuelas de negocios (MBA y maestrías en finanzas o management), y evalúa tres áreas con el mismo peso: Quantitative, Verbal y Data Insights (interpretación de datos y gráficas). El GRE es aceptado en cualquier tipo de posgrado (ciencias, ingeniería, humanidades y también MBA), y exige un vocabulario académico en inglés mucho más extenso. Si tu perfil es de negocios o ingeniería, el GMAT suele ser tu mejor opción." },
+      { q: "¿Cuánto tiempo de vigencia tiene mi puntaje del GMAT?", a: "Tus resultados oficiales del GMAT tienen una vigencia de 5 años a partir de la fecha en que presentas el examen. Durante ese periodo puedes enviar tu reporte oficial a las escuelas de negocios que elijas a través de tu cuenta en mba.com." },
+      { q: "¿Cuánto tiempo de estudio se sugiere para preparar el GMAT?", a: "Lo ideal es dedicar entre 60 y 120 horas de estudio distribuidas a lo largo de 6 a 12 semanas (2 a 3 meses). El tiempo exacto dependerá de la brecha entre tu examen diagnóstico inicial y el puntaje objetivo que exija tu escuela de negocios." },
+      { q: "¿Cómo funciona la garantía de nuestro curso GMAT Focus Edition?", a: "Realizamos un examen diagnóstico oficial al iniciar para establecer tu puntaje base. Al cumplir con tu asistencia a las clases en vivo 1 a 1, completar los simuladores oficiales y realizar las tareas asignadas en tu plan de estudio, garantizamos que incrementarás tu resultado oficial en al menos +70 puntos. Si cumples con los requisitos del programa y no alcanzas la mejora prometida, te devolvemos el 100% de tu inversión." },
     ],
-    heroImage: { src: "/images/gmat/hero.webp", width: 2524, height: 1532 },
+    heroImage: { src: "/images/gmat/hero-figma.webp", width: 1483, height: 738 },
     guideImage: "/images/preparacion-paa.webp",
     guaranteeImage: "/images/gmat/garantia.webp",
     skillsImage: "/images/gmat/estudiante.webp",
@@ -493,11 +492,11 @@ export const PROGRAMS: Program[] = [
     ],
     faqs: [
       { q: "¿Qué incluye el programa de preparación PAA?", a: "Incluye acceso completo a nuestra plataforma de simuladores con preguntas oficiales actualizadas, sesiones individuales en vivo con profesores especializados, material de estudio descargable y reportes de progreso detallados por cada área del examen." },
-      { q: "¿Cómo funciona la garantía de puntaje?", a: "Si tras completar tu programa de preparación y los simuladores asignados no logras aumentar al menos 150 puntos respecto a tu puntaje diagnóstico inicial, te devolvemos el 100% de tu inversión. Nuestro compromiso es garantizar un avance tangible en tu desempeño." },
-      { q: "¿Necesito conocimientos avanzados de matemáticas para iniciar?", a: "No. El programa evalúa tu nivel inicial con un examen diagnóstico y parte desde las bases de aritmética y álgebra, enseñándote métodos de resolución rápida, atajos conceptuales y técnicas de descarte." },
-      { q: "¿Con cuánto tiempo de anticipación debo prepararme?", a: "Recomendamos iniciar entre 6 y 10 semanas antes de tu fecha de aplicación oficial en el Tec de Monterrey o UDEM para cubrir todos los temas con calma y realizar al menos 4 simulacros cronometrados completos." },
+      { q: "¿Cómo funciona la garantía de puntaje?", a: "Si tras completar tu programa de preparación y los simuladores asignados no logras aumentar al menos 100 puntos respecto a tu puntaje diagnóstico inicial, te devolvemos el 100% de tu inversión. Nuestro compromiso es garantizar un avance tangible en tu desempeño." },
+      { q: "¿Necesito conocimientos avanzados de matemáticas para iniciar?", a: "No. El programa evalúa tu nivel inicial con un examen diagnóstico y parte desde las bases de aritmética y álgebra, enseñándote métodos de resolución rápida, atajos conceptuales y técnicas de descarte" },
+      { q: "¿Con cuánto tiempo de anticipación debo prepararme?", a: "Recomendamos iniciar entre 6 y 10 semanas antes de tu fecha de aplicación oficial en el Tec de Monterrey, UDG o UDEM para cubrir todos los temas con calma y realizar al menos 4 simulacros cronometrados completos." },
     ],
-    heroImage: { src: "/images/paa/hero.webp", width: 2524, height: 1532 },
+    heroImage: { src: "/images/paa/hero-figma.webp", width: 2431, height: 1126 },
     guideImage: "/images/preparacion-paa.webp",
     guaranteeImage: "/images/preparacion-paa-2.webp",
     skillsImage: "/images/paa/estudiante.webp",
@@ -610,10 +609,10 @@ export const PROGRAMS: Program[] = [
       { title: "Garantía de puntaje", detail: "Garantizamos +30 puntos sobre el puntaje diagnóstico inicial o te devolvemos el 100% de la inversión." },
     ],
     faqs: [
-      { q: "¿Qué incluye el curso PIENSE-II?", a: "Acceso a la plataforma con simuladores en formato College Board, clases individuales en vivo, material de estudio y reportes de progreso por área del examen." },
-      { q: "¿Cómo funciona la garantía de puntaje?", a: "Si al completar el programa y los simuladores asignados no aumentas al menos 30 puntos sobre tu diagnóstico inicial, te devolvemos el 100% de tu inversión." },
-      { q: "¿Cuánto tiempo antes debo empezar a prepararme?", a: "Recomendamos iniciar entre 6 y 10 semanas antes de tu fecha de aplicación para cubrir todas las áreas y realizar varios simulacros completos." },
-      { q: "¿Para qué preparatorias sirve el PIENSE-II?", a: "Es el examen que piden preparatorias como Prepa UDG, Prepa Tec, UDEM y CETYS. Confirma con tu preparatoria la fecha y el puntaje mínimo de admisión." },
+      { q: "¿Qué incluye el programa de preparación PIENSE II?", a: "Incluye un examen diagnóstico inicial, plan de estudio personalizado, clases 1 a 1 en vivo con profesores especialistas, acceso 24/7 a nuestra plataforma con más de 5,000 ejercicios, 20 simuladores completos cronometrados y reportes de avance detallados para padres y alumnos.", strong: "clases 1 a 1 en vivo" },
+      { q: "¿Qué es el examen PIENSE II y qué preparatorias en México lo aplican?", a: "Es una prueba estandarizada diseñada por el College Board para evaluar el potencial cognitivo y los conocimientos básicos de estudiantes que egresan de secundaria. En México es el examen oficial de admisión (y asignación de becas) en instituciones como las Prepas UDG, Prepa Tec, Prepa UDEM, CETYS, CECYTE, CONALEP y CBTIS, entre otras." },
+      { q: "¿Cómo se califica el examen PIENSE II?", a: "El College Board califica cada una de las cuatro áreas en una escala de 20 a 80 puntos (hasta 320 puntos globales). Posteriormente, cada preparatoria utiliza estos resultados según sus propios criterios: por ejemplo, la UDG convierte el puntaje a una escala de 0 a 100 para sumarlo a tu promedio de secundaria, mientras que instituciones privadas lo usan para otorgar becas de excelencia." },
+      { q: "¿Cuántas preguntas tiene el PIENSE II y cuánto dura?", a: "El examen consta de 154 ejercicios de opción múltiple divididos en 4 secciones: Habilidad Cognoscitiva (42), Español (37), Matemáticas (35) e Inglés (40). Tiene una duración total aproximada de 2 horas y 30 minutos, con tiempos estrictos de 30 a 35 minutos por sección." },
     ],
     heroImage: { src: "/images/piense-ii/hero.webp", width: 2524, height: 1532 },
     guideImage: "/images/piense-ii/preparacion-1.webp",
@@ -682,11 +681,11 @@ export const PROGRAMS: Program[] = [
       "Curso ACT para admisión y becas en universidades de Estados Unidos: clases personalizadas 1 a 1, simulacros cronometrados y garantía de +4 puntos.",
     metaTitle: "Curso ACT Garantizado | +4 Puntos o Devolución del 100%",
     metaDescription:
-      "Prepara el ACT con clases 1 a 1, simulacros cronometrados y garantía de +4 puntos sobre tu diagnóstico. Planes desde $2,490 MXN.",
+      "Prepara el ACT con clases 1 a 1, simulacros cronometrados y garantía de +4 puntos sobre tu diagnóstico. Planes desde $4,900 MXN.",
     audience: "Estudiantes que buscan admisión o becas en universidades de Estados Unidos y el extranjero.",
     guarantee: "+4 puntos garantizados sobre tu diagnóstico inicial, o te devolvemos el 100% de tu inversión.",
-    priceMXN: 2490,
-    priceFromMXN: 2490,
+    priceMXN: 4900,
+    priceFromMXN: 4900,
     priceToMXN: 29000,
     sessions: 20,
     exercises: 3000,

@@ -194,7 +194,6 @@ export const FIGMA_LANDINGS: Record<string, FigmaLanding> = {
       { label: "Analytical Writing", value: 72 },
       { label: "Quantitative", value: 84 },
     ],
-    priceHeading: "ruta",
     studentWidth: 150,
     testimonialKey: "GRE",
   },
@@ -223,7 +222,6 @@ export const FIGMA_LANDINGS: Record<string, FigmaLanding> = {
       { label: "Quantitative", value: 84 },
     ],
     studentWidth: 150,
-    priceHeading: "ruta",
     testimonialKey: "GMAT",
   },
   "piense-ii": {

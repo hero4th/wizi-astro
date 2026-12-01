@@ -6,6 +6,9 @@ import HourPricePicker from "@/components/HourPricePicker.astro";
 import { PAA_HOUR_PACKAGES, TOEFL_HOUR_PACKAGES, PAA_ESSENTIAL_PRICE_MXN } from "@/data/hour-packages";
 import { PROGRAMS } from "@/data/programs";
 import { SITE } from "@/data/site";
+import { getFigmaLanding } from "@/data/landing-figma";
+import { PRICING_FAQS } from "@/data/pricing-faqs";
+import { TWO_PLAN_ADVANCED_FEATURES, TWO_PLAN_SLUGS } from "@/data/two-plan-pricing";
 import { breadcrumbSchema, faqSchema } from "@/lib/schema";
 
 export function getStaticPaths() {
@@ -29,7 +32,7 @@ type Feature = string | { label: string; note?: string; isHighlight?: boolean };
 interface Tier {
   name: string;
   description: string;
-  priceNote: string;
+  priceNote?: string;
   price: string;
   priceUnit: string;
   includesTitle: string;
@@ -38,10 +41,11 @@ interface Tier {
   dark?: boolean;
   lightGreen?: boolean;
   recommended?: boolean;
-  tag?: [string, string];
   students?: string;
   isInteractive?: boolean;
   hidden?: boolean;
+  cashPrice?: string;
+  buttonLabel?: string;
 }
 
 const paaTiers: Tier[] = [
@@ -59,7 +63,6 @@ const paaTiers: Tier[] = [
       "+5,000 preguntas de práctica",
       "Lecciones en video",
     ],
-    guarantee: "+150 puntos garantizados sobre tu diagnóstico inicial, o te devolvemos el 100% de tu inversión.",
   },
   {
     name: "Pro Avanzado",
@@ -76,16 +79,13 @@ const paaTiers: Tier[] = [
       { label: "Clases 1:1 en vivo", note: "10 a 20 h (ajustable según diagnóstico)" },
       "Horarios flexibles adaptables",
     ],
-    guarantee: "+150 puntos garantizados sobre tu diagnóstico inicial, o te devolvemos el 100% de tu inversión.",
   },
   {
     name: "Pro Élite",
     lightGreen: true,
     description: "Programa intensivo con acompañamiento constante para resultados garantizados.",
-    priceNote: "A partir de:",
     price: "$29,000",
     priceUnit: "/MXN",
-    tag: ["PAGO DE CONTADO", "AHORRA 15%"],
     includesTitle: "INCLUYE TODO DEL PLAN AVANZADO, MÁS:",
     features: [
       "40 horas de clase en vivo 1:1",
@@ -93,7 +93,6 @@ const paaTiers: Tier[] = [
       "Retroalimentación detallada",
       "Kit de estrategia para el día del examen",
     ],
-    guarantee: "+150 puntos garantizados sobre tu diagnóstico inicial, o te devolvemos el 100% de tu inversión.",
     students: "+1,500",
   },
   {
@@ -117,19 +116,19 @@ const paaTiers: Tier[] = [
   }
 ];
 
-// Todos los cursos comparten la tarifa de PAA; se clonan los planes para que la garantia
-// y los textos de cada curso nunca modifiquen los de PAA.
+// Todos los cursos comparten la tarifa de PAA; se clonan los planes para que
+// los textos de cada curso nunca modifiquen los de PAA.
 const isPaa = program.slug === "paa";
 const isToefl = program.slug === "toefl-ibt";
 const hourPackages = isToefl ? TOEFL_HOUR_PACKAGES : PAA_HOUR_PACKAGES;
 const courseTiers: Tier[] = paaTiers.map((tier) => ({
   ...tier,
-  guarantee: program.guarantee,
   // El Elite de TOEFL iBT equivale a 20 h y su Avanzado llega a 15 h (ver hour-packages.ts).
   price: isToefl && tier.name === "Pro Élite" ? "$16,900" : tier.price,
   features: tier.features.map((feature) => {
-    if (typeof feature !== "string" && feature.label === "Clases 1:1 en vivo") {
-      return { ...feature, note: isToefl ? "Elige 5, 10 o 15 horas" : "Elige 5, 10, 20 o 30 horas" };
+    // En precios, Figma pide +6,000 preguntas solo en TOEFL iBT.
+    if (isToefl && feature === "+5,000 preguntas de práctica") {
+      return "+6,000 preguntas de práctica";
     }
     if (isToefl && typeof feature === "string" && feature.startsWith("40 horas de clase en vivo")) {
       return "20 horas de clase en vivo 1:1";
@@ -137,31 +136,37 @@ const courseTiers: Tier[] = paaTiers.map((tier) => ({
     return feature;
   }),
 }));
-const currentTiers = (isPaa ? paaTiers : courseTiers).filter((t) => !t.hidden);
+const visibleTiers = (isPaa ? paaTiers : courseTiers).filter((t) => !t.hidden);
+
+// Diseño de Figma para todos los cursos: la garantía va solo en Pro Élite, con el puntaje del sello,
+// y su precio permite elegir entre pago único y efectivo con 15% de descuento.
+// SAT, GRE, GMAT y ACT además no tienen Pro Esencial.
+const hasTwoPlans = TWO_PLAN_SLUGS.has(program.slug);
+const landing = getFigmaLanding(program.slug);
+const currentTiers: Tier[] = visibleTiers
+  .filter((t) => !(hasTwoPlans && t.name === "Pro Esencial"))
+  .map((t) => {
+    if (t.name === "Pro Élite") {
+      return {
+        ...t,
+        cashPrice: landing.elitePrice ?? "$24,650",
+        buttonLabel: "CONTRATAR",
+        guarantee: `Garantizamos +${landing.sealPoints} puntos sobre el puntaje diagnóstico inicial o te devolvemos el 100% de la inversión.`,
+      };
+    }
+    return {
+      ...t,
+      guarantee: undefined,
+      ...(hasTwoPlans && t.name === "Pro Avanzado" && { includesTitle: "¿QUÉ INCLUYE ESTE PLAN?", features: TWO_PLAN_ADVANCED_FEATURES }),
+    };
+  });
 
 const waLink = (plan: string) =>
   `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(
     `Hola, me interesa el plan ${plan} del curso ${EXAM}. ¿Me pueden dar más información?`,
   )}`;
 
-const faqs = [
-  {
-    q: `¿Qué incluye el curso ${EXAM} de Professional Academy?`,
-    a: "Dependiendo del plan, tendrás acceso a la plataforma digital, más de 5,000 preguntas de práctica, 20 exámenes de simulación y clases en vivo. Consulta los servicios incluidos en cada tarjeta.",
-  },
-  {
-    q: "¿Qué nivel necesito para tomar estos cursos?",
-    a: "En tu diagnóstico inicial medimos tu punto de partida y ajustamos el plan para llevarte al puntaje objetivo, sin importar dónde empieces.",
-  },
-  {
-    q: "¿Por cuánto tiempo tengo acceso a la plataforma digital?",
-    a: "El plan Pro Esencial incluye 6 meses de acceso. En Pro Avanzado y Pro Élite, el acceso se mantiene durante tu programa de preparación, hasta la fecha de tu examen.",
-  },
-  {
-    q: "¿Cómo funciona la garantía de puntaje?",
-    a: `${program.guarantee} Aplican nuestros Términos y Condiciones.`,
-  },
-];
+const faqs = PRICING_FAQS;
 
 const schema = [
   faqSchema(faqs),
@@ -176,7 +181,7 @@ const schema = [
 
 <Base
   title={`Precios del curso ${EXAM} | Planes y garantía`}
-  description={`Elige tu modalidad de estudio para el ${EXAM}: Pro Esencial, Pro Avanzado o Pro Élite. Simuladores oficiales, clases 1 a 1 y Garantía de Puntaje.`}
+  description={`Elige tu modalidad de estudio para el ${EXAM}: ${hasTwoPlans ? "Pro Avanzado o Pro Élite" : "Pro Esencial, Pro Avanzado o Pro Élite"}. Simuladores oficiales, clases 1 a 1 y Garantía de Puntaje.`}
   schema={schema}
   stickyCta={false}
 >
@@ -188,20 +193,16 @@ const schema = [
     <div class="container-edge relative pt-40 pb-24">
       <div class="pp-hero">
         <div>
-          <h1 class="font-display text-[clamp(2.75rem,5.6vw,4.6rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-pearl" data-reveal-line>
-            <span class="line-mask"><span class="line-inner">Precios del curso</span></span>
+          <h1 class="font-display text-[clamp(2.25rem,4.4vw,3.9rem)] leading-[1.02] font-semibold tracking-[-0.03em] text-pearl" data-reveal-line>
+            <span class="line-mask"><span class="line-inner">Elige un plan para</span></span>
             <span class="line-mask">
               <span class="line-inner">
-                {isPaa ? (
-                  <span class="text-[#00cfab]">{EXAM}.</span>
-                ) : (
-                  <em class="font-display italic font-medium text-teal-400 pr-2">{EXAM}.</em>
-                )}
+                <span class="text-teal-400 pr-2">el curso {EXAM}</span>
               </span>
             </span>
           </h1>
           <p class="mt-7 max-w-lg text-[17px] leading-relaxed text-ink-300" data-reveal>
-            Selecciona tu modalidad de estudio para {EXAM} y asegura el mejor puntaje. Preparación enfocada, estratégica y garantizada.
+            Contamos con paquetes de precios para el {EXAM} que incluyen exámenes de simulación, clases 1 a 1 que se adaptan a tus horarios.
           </p>
         </div>
 
@@ -230,23 +231,24 @@ const schema = [
         </p>
       </div>
 
-      <div class="pp-cards mt-12">
+      <div class:list={["pp-cards mt-12", hasTwoPlans && "pp-cards-two"]}>
         {currentTiers.map((t, idx) => (
           <div
             class:list={[
               "pp-card relative flex flex-col rounded-3xl p-6 sm:p-8 xl:p-9",
-              `pp-card-${idx}`,
+              hasTwoPlans ? (t.cashPrice ? "pp-two-elite" : "pp-two-base") : `pp-card-${idx}`,
               t.hidden && "hidden",
               t.dark 
                 ? "pp-card-dark text-pearl shadow-2xl shadow-black/30" 
                 : t.lightGreen
                   ? "bg-[#c6e9e0] text-ink-950 shadow-lg"
                   : "bg-[#f1f3f5] text-ink-950",
-              !t.dark && !t.lightGreen && idx === 1 && "lg:border-l lg:border-ink-950/[0.06]",
-              idx === 2 && "lg:!pt-[3.5rem] xl:!pt-[3.75rem]",
+              !hasTwoPlans && !t.dark && !t.lightGreen && idx === 1 && "lg:border-l lg:border-ink-950/[0.06]",
+              !hasTwoPlans && idx === 2 && "lg:!pt-[3.5rem] xl:!pt-[3.75rem]",
             ]}
             style={t.dark ? "background-image: linear-gradient(158deg, #112b26 0%, #0d211d 52%, #081714 100%)" : undefined}
             data-reveal
+            data-plan-card
           >
             {t.recommended && (
               <span class="absolute right-7 top-0 -translate-y-1/2 whitespace-nowrap rounded-full bg-[#008f7a] px-3.5 py-1 font-mono text-[10px] font-bold tracking-[0.16em] text-white shadow-md uppercase">
@@ -254,15 +256,34 @@ const schema = [
               </span>
             )}
 
-            <div class="min-h-[6.5rem] sm:min-h-[7rem] lg:min-h-[7.25rem] flex flex-col justify-start">
+            <div class="flex flex-col justify-start lg:min-h-[7.25rem] xl:min-h-[7.5rem]">
               <h2 class:list={["font-display text-[2rem] sm:text-[2.25rem] font-extrabold tracking-tight leading-none", t.dark ? "text-pearl" : "text-[#1b2a38]"]}>{t.name}</h2>
-              <p class:list={["mt-3 max-w-[34ch] text-[14.5px] font-medium leading-relaxed", t.dark ? "text-ink-300" : "text-[#475569]"]} set:html={t.description}></p>
+              <p class:list={["mt-3 text-[14.5px] font-medium leading-relaxed", !hasTwoPlans && "max-w-[34ch]", t.dark ? "text-ink-300" : "text-[#475569]"]} set:html={t.description}></p>
             </div>
 
             <!-- Precio -->
-            <div class="mt-5 min-h-[5.5rem] lg:min-h-[5.75rem] flex flex-row justify-between items-end">
+            <div class="flex flex-row justify-between mt-4 min-h-[5.6875rem] xl:min-h-[5.9375rem] items-start">
               {t.isInteractive ? (
-                <HourPricePicker packages={hourPackages} exam={EXAM} note={t.priceNote} />
+                <HourPricePicker packages={hourPackages} exam={EXAM} note={t.priceNote ?? ""} />
+              ) : t.cashPrice ? (
+              <div class="w-full" data-cash-box data-list={t.price} data-cash={t.cashPrice}>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked="false"
+                  data-cash-toggle
+                  aria-label="Ver el precio de pago único en efectivo con 15% de descuento"
+                  class="group inline-flex cursor-pointer items-center rounded-full bg-white p-0.5 text-[10px] font-extrabold uppercase leading-none tracking-wide text-slate-600 shadow-xs transition-shadow hover:ring-1 hover:ring-[#008f7a]"
+                >
+                  <span class="rounded-full bg-[#008f7a] px-3 py-1.5 text-white transition-colors group-aria-checked:bg-transparent group-aria-checked:text-slate-600">Pago único</span>
+                  <span class="rounded-full px-3 py-1.5 transition-colors group-aria-checked:bg-[#008f7a] group-aria-checked:text-white">En efectivo -15%</span>
+                </button>
+                <p class="mt-2 flex items-baseline font-display tracking-tight whitespace-nowrap text-[#1b2a38]">
+                  <span data-price-value class="text-[2.25rem] sm:text-[2.5rem] xl:text-[2.75rem] font-extrabold leading-none">{t.price}</span>
+                  <span class="ml-1 text-[13px] sm:text-[14px] font-extrabold tracking-wide uppercase text-[#5e7182]">{t.priceUnit}</span>
+                </p>
+                <p data-price-before class="invisible mt-1 text-[12px] leading-none text-[#5e7182]">Antes a <s>{t.price}</s></p>
+              </div>
               ) : (
               <div class="flex flex-col justify-start w-full">
                 <p class:list={["text-[14px] font-medium", t.dark ? "text-ink-300" : "text-[#475569]"]}>{t.priceNote}</p>
@@ -271,15 +292,6 @@ const schema = [
                     <span id={t.isInteractive ? "interactive-price" : undefined} class="text-[2.25rem] sm:text-[2.5rem] xl:text-[2.75rem] font-extrabold leading-none">{t.price}</span>
                     <span class:list={["ml-1 text-[13px] sm:text-[14px] font-extrabold tracking-wide uppercase", t.dark ? "text-ink-300" : "text-[#5e7182]"]}>{t.priceUnit}</span>
                   </p>
-                  {t.tag && (
-                    <span
-                      class="inline-flex flex-col justify-center items-center text-center pl-[22px] sm:pl-[26px] xl:pl-[28px] pr-[12px] sm:pr-[14px] xl:pr-[16px] py-[8px] sm:py-[10px] xl:py-[10px] shrink-0 translate-y-[-4px]"
-                      style={t.lightGreen ? "background-color: #00cfab; border-radius: 12px; clip-path: polygon(15px 0%, 100% 0%, 100% 100%, 15px 100%, 0% 50%);" : "background-color: #354245; border-radius: 12px; clip-path: polygon(15px 0%, 100% 0%, 100% 100%, 15px 100%, 0% 50%);"}
-                    >
-                      <span class:list={["font-display text-[10px] sm:text-[10.5px] xl:text-[11px] font-extrabold tracking-[0.04em] uppercase leading-none", t.lightGreen ? "text-[#061713]" : "text-white"]}>{t.tag[0]}</span>
-                      <span class:list={["font-display text-[14px] sm:text-[15px] xl:text-[16px] font-black tracking-normal uppercase leading-none mt-1", t.lightGreen ? "text-[#061713]" : "text-white"]}>{t.tag[1]}</span>
-                    </span>
-                  )}
                 </div>
               </div>
               )}
@@ -293,7 +305,7 @@ const schema = [
               data-magnetic
               data-event={`pricing_contact_${t.name.toLowerCase().replace(/\s+/g, "_")}`}
             >
-              CONTÁCTANOS
+              <span data-cta-label>{t.buttonLabel ?? "CONTÁCTANOS"}</span>
             </a>
 
             <!-- Incluye -->
@@ -338,7 +350,7 @@ const schema = [
                 </p>
                 {t.students && (
                   <div class:list={["mt-4 flex flex-wrap sm:flex-nowrap items-baseline gap-1.5 border-t pt-3.5", t.dark ? "border-white/10" : "border-ink-950/10"]}>
-                    <span class:list={["font-mono text-[9.5px] sm:text-[10px] font-bold tracking-[0.08em] uppercase whitespace-nowrap", t.dark ? "text-ink-300" : "text-ink-700"]}>Han tomado este curso</span>
+                    <span class:list={["font-mono text-[9.5px] sm:text-[10px] font-bold tracking-[0.08em] uppercase whitespace-nowrap", t.dark ? "text-ink-300" : "text-ink-700"]}>Han tomado el curso</span>
                     <span class:list={["font-display text-base sm:text-lg font-extrabold whitespace-nowrap", t.dark ? "text-[#00cfab]" : "text-[#008f7a]"]}>{t.students}</span>
                     <span class:list={["text-[12px] sm:text-[12.5px] font-medium whitespace-nowrap", t.dark ? "text-ink-200" : "text-ink-800"]}>Estudiantes</span>
                   </div>
@@ -376,7 +388,39 @@ const schema = [
       </div>
     </div>
   </section>
+
+  <section style="background-color: #173630" aria-label="Contacto directo">
+    <div class="container-edge flex flex-col items-center gap-6 py-9 text-center lg:flex-row lg:justify-between lg:text-left">
+      <h2 class="font-display text-2xl font-semibold tracking-tight text-pearl sm:text-3xl">¿Prefieres contactarnos directamente?</h2>
+      <div class="flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
+        <a href={`https://wa.me/${SITE.whatsapp}`} target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#101514] whitespace-nowrap px-10 py-4 font-display text-[13px] font-bold tracking-widest text-pearl uppercase transition-colors hover:bg-black">
+          <Icon name="simple-icons:whatsapp" class="size-4 shrink-0 text-[#00cfab]" aria-hidden="true" />
+          Escríbenos
+        </a>
+        <a href={`tel:${SITE.phone.replaceAll(" ", "")}`} class="inline-flex items-center justify-center gap-2.5 rounded-full bg-[#101514] whitespace-nowrap px-10 py-4 font-display text-[13px] font-bold tracking-widest text-pearl uppercase transition-colors hover:bg-black">
+          <Icon name="ph:phone" class="size-4 shrink-0 text-[#00cfab]" aria-hidden="true" />
+          Llámanos ya
+        </a>
+      </div>
+    </div>
+  </section>
 </Base>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-cash-box]").forEach((box) => {
+    const toggle = box.querySelector<HTMLButtonElement>("[data-cash-toggle]");
+    const value = box.querySelector<HTMLElement>("[data-price-value]");
+    const before = box.querySelector<HTMLElement>("[data-price-before]");
+    const label = box.closest("[data-plan-card]")?.querySelector<HTMLElement>("[data-cta-label]");
+    toggle?.addEventListener("click", () => {
+      const cash = toggle.getAttribute("aria-checked") !== "true";
+      toggle.setAttribute("aria-checked", String(cash));
+      if (value) value.textContent = (cash ? box.dataset.cash : box.dataset.list) ?? "";
+      before?.classList.toggle("invisible", !cash);
+      if (label) label.textContent = cash ? "CONTÁCTANOS" : "CONTRATAR";
+    });
+  });
+</script>
 
 
 
@@ -435,6 +479,21 @@ const schema = [
     }
     .pp-card-2 {
       margin: -1.5rem 0 -1.5rem 1.25rem;
+      z-index: 10;
+    }
+    .pp-cards-two {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      max-width: 52rem;
+      margin-inline: auto;
+    }
+    .pp-two-base {
+      margin-right: -1.5rem;
+      padding-right: 3.5rem !important;
+      border-top-right-radius: 0;
+      border-bottom-right-radius: 0;
+    }
+    .pp-two-elite {
+      margin-bottom: -0.75rem;
       z-index: 10;
     }
   }

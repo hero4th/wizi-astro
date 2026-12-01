@@ -4,7 +4,8 @@
  * defecto). El schema FAQPage lo emite la página, no este componente.
  */
 interface Props {
-  faqs: { q: string; a: string }[];
+  /** `strong`: fragmento de la respuesta que va en negrita. */
+  faqs: { q: string; a: string; strong?: string }[];
   /** Nombre del grupo para que solo un item esté abierto a la vez. */
   name?: string;
   /** Tono visual: "light" (por defecto) para fondos claros, "dark" para fondos oscuros. */
@@ -40,7 +41,13 @@ const styles = {
       <div class="faq-panel">
         <div class="overflow-hidden">
           <p class={`max-w-2xl pb-7 text-[15px] leading-relaxed ${styles.answer}`}>
-            {faq.a}
+            {faq.strong && faq.a.includes(faq.strong) ? (
+              <>
+                {faq.a.split(faq.strong)[0]}<strong class="font-semibold">{faq.strong}</strong>{faq.a.split(faq.strong)[1]}
+              </>
+            ) : (
+              faq.a
+            )}
           </p>
         </div>
       </div>

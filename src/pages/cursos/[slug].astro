@@ -7,6 +7,7 @@ import { PAA_HOUR_PACKAGES, TOEFL_HOUR_PACKAGES } from "@/data/hour-packages";
 import { getFigmaLanding } from "@/data/landing-figma";
 import { MIGRATED_COURSE_SLUGS, PROGRAMS, pricingPath, testimonialsPath } from "@/data/programs";
 import { SITE } from "@/data/site";
+import { TWO_PLAN_ADVANCED_FEATURES, TWO_PLAN_SLUGS } from "@/data/two-plan-pricing";
 import { TESTIMONIALS } from "@/data/testimonials";
 import { getPostsByCategory, getPublishedPosts } from "@/lib/blog";
 import { breadcrumbSchema, courseSchema, faqSchema } from "@/lib/schema";
@@ -21,8 +22,10 @@ export function getStaticPaths() {
 const { program } = Astro.props;
 const landing = getFigmaLanding(program.slug);
 const isSat = program.slug === "sat";
-const money = (amount: number) => `$${amount.toLocaleString("en-US")}`;
-
+const hasTwoPlans = TWO_PLAN_SLUGS.has(program.slug);
+// Con dos planes el precio sigue a la descripción; las alturas solo alinean ambos botones.
+const headerHeight = hasTwoPlans ? "lg:min-h-[8.75rem] xl:min-h-[7.625rem] min-[90rem]:min-h-[7.1875rem] 2xl:min-h-[6.1875rem]" : "min-h-[7.25rem]";
+const priceBlock = hasTwoPlans ? "mt-4 min-h-[5.4375rem] justify-start" : "mt-2 min-h-[6.25rem] justify-end";
 const featureIcons = ["ph:book-open", "ph:clipboard-text", "ph:graduation-cap", "ph:seal-check"];
 const examIconsBySlug: Record<string, string[]> = {
   sat: ["ph:book-open", "ph:math-operations"],
@@ -59,10 +62,10 @@ const plans: {
     "+5,000 preguntas de práctica",
     "Lecciones en video",
   ],
-  advanced: [
+  advanced: hasTwoPlans ? TWO_PLAN_ADVANCED_FEATURES : [
     "Diagnóstico de tu nivel",
     "Plan de estudio personalizado",
-    { label: "Clases 1:1 en vivo", note: program.slug === "toefl-ibt" ? "5 a 15 h (ajustable según diagnóstico)" : "10 a 20 h (ajustable según diagnóstico)" },
+    { label: "Clases 1:1 en vivo", note: "10 a 20 h (ajustable según diagnóstico)" },
     "Horarios flexibles adaptables",
   ],
   elitePrice: landing.elitePrice ?? "$24,650",
@@ -71,7 +74,7 @@ const plans: {
     `${landing.eliteHours ?? 40} horas de clase en vivo 1:1`,
     "Maestros certificados",
     "Retroalimentación detallada",
-    "Kit de estrategia para el día del examen",
+    hasTwoPlans ? "Kit de estrategia para el examen" : "Kit de estrategia para el día del examen",
   ],
 };
 
@@ -88,17 +91,8 @@ const candidates = [
 const relatedPosts = [...new Map(candidates.map((p) => [p.id, p])).values()].slice(0, 3);
 
 // Preguntas de costo y modalidad: cubren búsquedas de compra y alimentan el FAQPage.
-const faqs = [
-  ...program.faqs,
-  {
-    q: `¿Cuánto cuesta el curso ${program.exam}?`,
-    a: `Los planes del curso ${program.exam} van de ${money(program.priceFromMXN ?? program.priceMXN)} a ${money(program.priceToMXN ?? program.priceMXN)} MXN, según el plan y las horas de clase 1 a 1 que elijas. Consulta el detalle en la página de precios.`,
-  },
-  {
-    q: "¿Las clases son en línea y con horarios flexibles?",
-    a: "Sí. Las clases 1 a 1 son en vivo y en línea, y los horarios se adaptan a tu disponibilidad.",
-  },
-];
+// Todas las landings muestran únicamente las preguntas de Figma.
+const faqs = program.faqs;
 
 const courseTestimonials = TESTIMONIALS.filter((t) => t.program.toUpperCase() === landing.testimonialKey);
 
@@ -114,7 +108,7 @@ const schema = [
 ---
 
 <Base title={program.metaTitle} description={program.metaDescription} schema={schema} stickyCta={false}>
-  <div data-course={program.slug}>
+  <div data-course={program.slug} data-two-plans={hasTwoPlans ? "" : undefined} data-figma-hero={hasTwoPlans || program.slug === "paa" ? "" : undefined}>
   <!-- HERO (oscuro) -->
   <section class="course-hero relative overflow-hidden hairline-b-dim" style="background-color: rgb(6 10 10)">
     <div class="pointer-events-none absolute -right-32 top-0 h-[34rem] w-[34rem] rounded-full bg-teal-600/12 blur-[130px]" aria-hidden="true"></div>
@@ -181,7 +175,7 @@ const schema = [
             loading="eager"
             fetchpriority="high"
             decoding="sync"
-            class:list={["w-full", program.slug === "sat" && "aspect-[1262/766] object-cover object-left-top"]}
+            class:list={["w-full", program.slug === "sat" && "aspect-[1557/766] object-cover object-left-top"]}
           />
         ) : (
           <div class="aspect-[1262/766] w-full rounded-2xl border border-white/10 bg-gradient-to-br from-[#0c2f27] via-[#08201a] to-[#061411] sm:rounded-3xl" aria-hidden="true"></div>
@@ -217,11 +211,11 @@ const schema = [
 
       <div class="container-edge grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 items-end">
         <!-- Columna izquierda: Figura verde orgánica + Chica + Check (Figma) -->
-        <div class="relative flex items-end justify-center self-end min-h-[380px] sm:min-h-[460px] lg:min-h-[540px]" data-reveal>
-          <div class="pointer-events-none absolute -left-[28%] bottom-[-12%] h-[96%] w-[150%] rounded-[50%] bg-[#0c2b24]/70" aria-hidden="true"></div>
+        <div class="course-student relative flex items-end justify-center self-end min-h-[380px] sm:min-h-[460px] lg:min-h-[540px]" data-reveal={hasTwoPlans ? undefined : true}>
+          <div class="course-blob pointer-events-none absolute -left-[28%] bottom-[-12%] h-[96%] w-[150%] rounded-[50%] bg-[#0c2b24]/70" aria-hidden="true"></div>
 
           <!-- Badge flotante check circular verde como en Figma -->
-          <img src="/images/check-badge.svg" alt="" width="72" height="72" aria-hidden="true" class="course-check absolute left-2 sm:left-6 lg:-left-3 xl:-left-14 top-[12%] z-20 size-14 lg:size-[4.5rem]" />
+          <img src="/images/check-badge.svg" alt="" width="72" height="72" aria-hidden="true" class="course-check absolute left-2 sm:left-6 lg:-left-3 xl:-left-14 top-[12%] z-20 size-14 lg:size-[4.5rem]" data-reveal={hasTwoPlans ? true : undefined} />
 
           <!-- Estudiante sentada con tablet -->
           <img
@@ -232,6 +226,7 @@ const schema = [
             loading="lazy"
             decoding="async"
             class="student-img relative z-10 w-full max-w-[420px] sm:max-w-[520px] lg:max-w-none object-contain object-bottom" style={`--sw: ${landing.studentWidth ?? 150}%`}
+            data-reveal={hasTwoPlans ? true : undefined}
           />
         </div>
 
@@ -440,7 +435,7 @@ const schema = [
     <!-- 4. LA MEJOR OPCIÓN PARA APROBAR - PRECIOS (Diseño exacto de Figma) -->
     <section id="precios" class="bg-[#eff2f1] py-24 hairline-b" aria-label={`Planes y precios del curso ${program.exam}`}>
       <div class="container-edge !max-w-[90rem]">
-        <div class="grid items-center gap-12 lg:grid-cols-[0.68fr_1.48fr] lg:gap-12 xl:gap-14">
+        <div class:list={["grid items-center gap-12 lg:gap-12 xl:gap-14", hasTwoPlans ? "lg:grid-cols-[0.85fr_1.15fr]" : "lg:grid-cols-[0.68fr_1.48fr]"]}>
           <!-- Columna izquierda: Título, intro y lista vertical de 4 beneficios -->
           <div data-reveal class="space-y-5">
             <h2 class="font-display text-[clamp(2.35rem,4.4vw,3.5rem)] font-semibold leading-[1.06] tracking-tight text-ink-950">
@@ -448,7 +443,7 @@ const schema = [
               <span class="text-[#008f7a]">para aprobar.</span>
             </h2>
             <p class="text-[15px] leading-relaxed text-ink-600 max-w-md">
-              En nuestro curso {landing.label} diseñamos una metodología flexible con la que aseguras que cada hora de estudio se traduzca en un puntaje real y medible.
+              En nuestro curso {landing.label} diseñamos una metodología flexible con la que aseguras que cada hora de estudio se traduzca en un puntaje real{hasTwoPlans ? "." : " y medible."}
             </p>
 
             <ul class="divide-y divide-ink-950/[0.08] pt-2">
@@ -469,68 +464,68 @@ const schema = [
             </p>
           </div>
 
-          <!-- Columna derecha: Bloque unificado (Pro Esencial + Pro Avanzado) + Pro Élite elevada -->
-          <div class="grid gap-6 lg:gap-0 lg:grid-cols-[1fr_1.12fr_1fr] items-stretch" data-reveal>
-            <!-- Card 1: Pro Esencial (Blanca, mitad izquierda unificada) -->
-            <div class="bg-white rounded-[1.75rem] lg:rounded-r-none p-6 xl:p-7 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] border border-black/[0.04] lg:border-r-0">
-              <div>
-                <div class="min-h-[7.25rem]">
-                  <h3 class="font-display text-[1.9rem] xl:text-[2.15rem] font-extrabold tracking-tight text-[#1b2a38] leading-none">Pro Esencial</h3>
-                  <p class="mt-2.5 text-[14.5px] leading-relaxed text-slate-500">Para estudiantes disciplinados que buscan material de alta calidad.</p>
-                </div>
-
-                <div class="mt-2 min-h-[6.25rem] flex flex-col justify-end">
-                  <p class="text-[12.5px] font-semibold text-slate-600">Pago único, acceso por 6 meses</p>
-                  <div class="mt-1 flex items-baseline gap-1 text-[#1b2a38]">
-                    <span class="font-display text-[2.2rem] xl:text-[2.6rem] font-extrabold tracking-tight leading-none">{plans.essentialPrice}</span>
-                    <span class="text-[12.5px] font-bold text-slate-500 uppercase">MXN</span>
+          <div class:list={["grid gap-6 lg:gap-0 items-stretch", hasTwoPlans ? "w-full max-w-[46rem] justify-self-center lg:grid-cols-[1.08fr_1fr]" : "lg:grid-cols-[1fr_1.12fr_1fr]"]} data-reveal>
+            {!hasTwoPlans && (
+              <div class="bg-white rounded-[1.75rem] lg:rounded-r-none p-6 xl:p-7 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] border border-black/[0.04] lg:border-r-0">
+                <div>
+                  <div class="min-h-[7.25rem]">
+                    <h3 class="font-display text-[1.9rem] xl:text-[2.15rem] font-extrabold tracking-tight text-[#1b2a38] leading-none">Pro Esencial</h3>
+                    <p class="mt-2.5 text-[14.5px] leading-relaxed text-slate-500">Para estudiantes disciplinados que buscan material de alta calidad.</p>
                   </div>
+
+                  <div class="mt-2 min-h-[6.25rem] flex flex-col justify-end">
+                    <p class="text-[12.5px] font-semibold text-slate-600">Pago único, acceso por 6 meses</p>
+                    <div class="mt-1 flex items-baseline gap-1 text-[#1b2a38]">
+                      <span class="font-display text-[2.2rem] xl:text-[2.6rem] font-extrabold tracking-tight leading-none">{plans.essentialPrice}</span>
+                      <span class="text-[12.5px] font-bold text-slate-500 uppercase">MXN</span>
+                    </div>
+                  </div>
+
+                  <a
+                    href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hola, me interesa el plan Pro Esencial del curso ${program.exam}. ¿Me pueden dar más información?`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-5 inline-flex w-full items-center justify-center rounded-full bg-[#00cfab] py-3 px-4 font-display text-[13.5px] font-bold tracking-wider text-[#061713] transition-colors hover:bg-[#00bda0] uppercase"
+                    data-magnetic
+                  >
+                    CONTÁCTANOS
+                  </a>
+
+                  <div class="my-5 h-px w-full bg-slate-200/70" aria-hidden="true"></div>
+
+                  <p class="font-mono text-[10.5px] font-bold tracking-wider text-[#008f7a] uppercase">¿QUÉ INCLUYE ESTE PLAN?</p>
+                  <ul class="mt-3.5 space-y-3">
+                    {plans.essential.map((feature) => (
+                      <li class="flex items-start gap-2.5 text-[15px] text-slate-600 font-medium">
+                        <Icon name="ph:check-circle" class="size-4 shrink-0 text-[#008f7a] mt-0.5" />
+                        {typeof feature === "string" ? (
+                          <span>{feature}</span>
+                        ) : (
+                          <div>
+                            <span>{feature.label}</span>
+                            <span class="block text-[12.5px] text-slate-400">{feature.note}</span>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
-
-                <a
-                  href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hola, me interesa el plan Pro Esencial del curso ${program.exam}. ¿Me pueden dar más información?`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  class="mt-5 inline-flex w-full items-center justify-center rounded-full bg-[#00cfab] py-3 px-4 font-display text-[13.5px] font-bold tracking-wider text-[#061713] transition-colors hover:bg-[#00bda0] uppercase"
-                  data-magnetic
-                >
-                  CONTÁCTANOS
-                </a>
-
-                <div class="my-5 h-px w-full bg-slate-200/70" aria-hidden="true"></div>
-
-                <p class="font-mono text-[10.5px] font-bold tracking-wider text-[#008f7a] uppercase">¿QUÉ INCLUYE ESTE PLAN?</p>
-                <ul class="mt-3.5 space-y-3">
-                  {plans.essential.map((feature) => (
-                    <li class="flex items-start gap-2.5 text-[15px] text-slate-600 font-medium">
-                      <Icon name="ph:check-circle" class="size-4 shrink-0 text-[#008f7a] mt-0.5" />
-                      {typeof feature === "string" ? (
-                        <span>{feature}</span>
-                      ) : (
-                        <div>
-                          <span>{feature.label}</span>
-                          <span class="block text-[12.5px] text-slate-400">{feature.note}</span>
-                        </div>
-                      )}
-                    </li>
-                  ))}
-                </ul>
               </div>
-            </div>
+            )}
 
             <!-- Card 2: Pro Avanzado (Blanca, mitad derecha unificada con badge RECOMENDADO y selector compacto) -->
-            <div class="relative bg-white rounded-[1.75rem] lg:rounded-none p-6 xl:p-7 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] border border-black/[0.04] lg:border-l lg:border-slate-200/80">
+            <div class:list={["relative bg-white rounded-[1.75rem] p-6 xl:p-7 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] border border-black/[0.04]", hasTwoPlans ? "lg:rounded-r-none lg:border-r-0" : "lg:rounded-none lg:border-l lg:border-slate-200/80"]}>
               <span class="absolute -top-3 right-6 whitespace-nowrap rounded-full bg-[#007a68] px-3.5 py-1 font-mono text-[10.5px] font-bold tracking-[0.14em] text-white shadow-md uppercase">
                 RECOMENDADO
               </span>
 
               <div>
-                <div class="min-h-[7.25rem]">
+                <div class={headerHeight}>
                   <h3 class="font-display text-[1.9rem] xl:text-[2.15rem] font-extrabold tracking-tight text-[#1b2a38] leading-none">Pro Avanzado</h3>
                   <p class="mt-2.5 text-[14.5px] leading-relaxed text-slate-500">Evalúa tu nivel y trabaja en tus debilidades con la ayuda de nuestros expertos.</p>
                 </div>
 
-                <div class="mt-2 min-h-[6.25rem] flex flex-col justify-end">
+                <div class:list={["flex flex-col", priceBlock]}>
                   <HourPricePicker packages={program.slug === "toefl-ibt" ? TOEFL_HOUR_PACKAGES : PAA_HOUR_PACKAGES} exam={program.exam} note="Elige tus clases en vivo:" compact />
                 </div>
 
@@ -546,7 +541,7 @@ const schema = [
 
                 <div class="my-5 h-px w-full bg-slate-200/70" aria-hidden="true"></div>
 
-                <p class="font-mono text-[10.5px] font-bold tracking-wider text-[#008f7a] uppercase">INCLUYE TODO DEL PLAN ESENCIAL, MÁS:</p>
+                <p class="font-mono text-[10.5px] font-bold tracking-wider text-[#008f7a] uppercase">{hasTwoPlans ? "¿QUÉ INCLUYE ESTE PLAN?" : "INCLUYE TODO DEL PLAN ESENCIAL, MÁS:"}</p>
                 <ul class="mt-3.5 space-y-3">
                   {plans.advanced.map((feature) => (
                     <li class="flex items-start gap-2.5 text-[15px] text-slate-600 font-medium">
@@ -571,12 +566,12 @@ const schema = [
               style="background-image: linear-gradient(160deg, #102b26 0%, #0a201c 55%, #071714 100%)"
             >
               <div>
-                <div class="min-h-[7.25rem]">
+                <div class={headerHeight}>
                   <h3 class="font-display text-[1.9rem] xl:text-[2.15rem] font-extrabold tracking-tight text-pearl leading-none">Pro Élite</h3>
                   <p class="mt-2.5 text-[14.5px] leading-relaxed text-slate-300/90">Programa intensivo con acompañamiento constante para resultados garantizados.</p>
                 </div>
 
-                <div class="mt-2 min-h-[6.25rem] flex flex-col justify-end" data-elite-price data-list={plans.eliteBefore ?? plans.elitePrice} data-cash={plans.eliteBefore ? plans.elitePrice : ""}>
+                <div class:list={["flex flex-col", priceBlock]} data-elite-price data-list={plans.eliteBefore ?? plans.elitePrice} data-cash={plans.eliteBefore ? plans.elitePrice : ""}>
                   <div class="flex items-end justify-between gap-2">
                     {plans.eliteBefore ? (
                       <button
@@ -877,6 +872,43 @@ const schema = [
     [data-course] .course-comparison .course-comparison-table .size-5, [data-course] .course-comparison .course-comparison-table .size-5 { display: none; }
     [data-course] .course-comparison .course-comparison-table .rounded-2xl, [data-course] .course-comparison .course-comparison-table .rounded-2xl { padding: .5rem; }
     [data-course] .course-comparison .course-comparison-table .rounded-2xl p, [data-course] .course-comparison .course-comparison-table .rounded-2xl p { font-size: .65rem; }
+  }
+
+  /* SAT, GRE, GMAT y ACT: hero y "Domina tu examen" con las proporciones de Figma. */
+  @media (min-width: 64rem) {
+    /* La captura ocupa la mitad derecha y toca los bordes derecho e inferior del hero. */
+    [data-course][data-figma-hero] .course-hero > .container-edge { min-height: max(42rem, min(40vw, 48rem)); }
+    [data-course][data-figma-hero] .course-hero-image-wrapper { bottom: 0; right: calc(50% - 50vw); width: 50.5vw; max-width: 61rem; }
+    /* El sello se monta sobre la esquina superior izquierda de la captura, proporcional a ella. */
+    [data-course][data-figma-hero] .course-seal { top: 0; left: -5.5%; width: 24.5%; height: auto; aspect-ratio: 1; margin-top: -17.5%; translate: none; }
+
+    /* La persona termina en el borde de su columna para no tocar el texto. */
+    [data-course][data-two-plans] .course-student { position: static; min-width: 0; justify-content: flex-end; }
+    [data-course][data-two-plans] .student-img {
+      --u: min(1vw, 1.2rem);
+      flex: none;
+      max-width: none;
+      width: calc(var(--u) * var(--person) / var(--person-frac));
+      margin: 0 calc(var(--u) * var(--person) / var(--person-frac) * var(--empty-right) * -1) calc(var(--u) * var(--crop) * -1) 0;
+    }
+    [data-course][data-two-plans] .course-check { left: 9.9vw; top: 10.2vw; width: min(4.5vw, 5rem); height: auto; }
+    [data-course][data-two-plans] .course-blob { left: -15vw; bottom: -14%; width: 62vw; height: 82%; }
+    /* Todas las pestañas del examen visibles sin recorte (ACT tiene cinco). */
+    [data-course][data-two-plans] .course-sections .course-exam-details { max-width: 36rem; }
+    [data-course][data-two-plans] .exam-tab { gap: .3rem; padding-inline: .45rem; font-size: .8125rem; }
+    [data-course="act"] .exam-tab svg { display: none; }
+    /* --person: ancho visible en vw; --person-frac y --empty-right: márgenes del archivo; --crop: recorte inferior. */
+    [data-course="gre"] .student-img { --person: 32.4; --person-frac: .872; --empty-right: .041; --crop: 8.6; }
+    [data-course="gmat"] .student-img { --person: 36; --person-frac: .791; --empty-right: .009; --crop: 0.9; }
+    [data-course="sat"] .student-img { --person: 40.4; --person-frac: 1; --empty-right: 0; --crop: 2.2; }
+    [data-course="act"] .student-img { --person: 33; --person-frac: 1; --empty-right: 0; --crop: 2.3; }
+  }
+  /* Portátiles: texto del hero y captura en mitades separadas; pestañas sin iconos. */
+  @media (min-width: 64rem) and (max-width: 79.99rem) {
+    [data-course][data-figma-hero] .course-hero > .container-edge > div:not(.course-hero-image-wrapper) { max-width: 49%; }
+    [data-course][data-figma-hero] .course-hero-image-wrapper { width: 46vw; }
+    [data-course][data-two-plans] .exam-tab { font-size: .75rem; padding-inline: .3rem; }
+    [data-course][data-two-plans] .exam-tab svg { display: none; }
   }
 
   @media (min-width: 64rem) {

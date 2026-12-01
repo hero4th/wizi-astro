@@ -47,6 +47,8 @@ export const NAV_LINKS = [
     { label: "GRE", href: "/gre" },
     { label: "GMAT", href: "/gmat" },
     { label: "PAA", href: "/paa" },
+    { label: "PIENSE II", href: "/piense-ii" },
+    { label: "ACT", href: "/act" },
   ]},
   { label: "Testimonios", href: "/testimonios" },
   { label: "Blog", href: "/blog" },
