@@ -1,0 +1,1102 @@
+---
+import { Icon } from "astro-icon/components";
+import Base from "@/layouts/Base.astro";
+import FAQList from "@/components/FAQList.astro";
+import HourPricePicker from "@/components/HourPricePicker.astro";
+import { PAA_HOUR_PACKAGES, TOEFL_HOUR_PACKAGES } from "@/data/hour-packages";
+import { getFigmaLanding } from "@/data/landing-figma";
+import { PROGRAMS, pricingPath, testimonialsPath } from "@/data/programs";
+import { SITE } from "@/data/site";
+import { TWO_PLAN_ADVANCED_FEATURES, TWO_PLAN_SLUGS } from "@/data/two-plan-pricing";
+import { TESTIMONIALS } from "@/data/testimonials";
+import { getPostsByCategory, getPublishedPosts } from "@/lib/blog";
+import { breadcrumbSchema, courseSchema, faqSchema } from "@/lib/schema";
+
+export function getStaticPaths() {
+  return PROGRAMS.map((program) => ({
+    params: { slug: program.slug },
+    props: { program },
+  }));
+}
+
+const { program } = Astro.props;
+const landing = getFigmaLanding(program.slug);
+const isSat = program.slug === "sat";
+const hasTwoPlans = TWO_PLAN_SLUGS.has(program.slug);
+// Con dos planes el precio sigue a la descripción; las alturas solo alinean ambos botones.
+const headerHeight = hasTwoPlans ? "lg:min-h-[8.75rem] xl:min-h-[7.625rem] min-[90rem]:min-h-[7.1875rem] 2xl:min-h-[6.1875rem]" : "min-h-[7.25rem]";
+const priceBlock = hasTwoPlans ? "mt-4 min-h-[5.4375rem] justify-start" : "mt-2 min-h-[6.25rem] justify-end";
+const featureIcons = ["ph:book-open", "ph:clipboard-text", "ph:graduation-cap", "ph:seal-check"];
+const examIconsBySlug: Record<string, string[]> = {
+  sat: ["ph:book-open", "ph:math-operations"],
+  paa: ["ph:book-open", "ph:pencil-simple", "ph:calculator", "ph:globe-hemisphere-west"],
+  "piense-ii": ["ph:target", "ph:book-open", "ph:calculator", "ph:globe-hemisphere-west"],
+  act: ["ph:globe-hemisphere-west", "ph:calculator", "ph:book-open", "ph:target", "ph:pencil-simple-line"],
+  gre: ["ph:pencil-simple", "ph:book-open", "ph:calculator", "ph:stack"],
+  gmat: ["ph:chart-line-up", "ph:book-open", "ph:calculator", "ph:lightning"],
+};
+const examIcons = examIconsBySlug[program.slug] ?? ["ph:book-open", "ph:headphones", "ph:pencil-simple", "ph:microphone"];
+const academicIntro = program.academicIntro ?? program.audience;
+
+const priceBenefits = [
+  "Recibe retroalimentación en clases 1 a 1",
+  "Estudia con materiales y simuladores actuales",
+  "Planes flexibles, cuando y donde quieras",
+  "Obtén el puntaje que necesitas... ¡garantizado!",
+];
+
+type PlanFeature = string | { label: string; note: string };
+const plans: {
+  essentialPrice: string;
+  essential: PlanFeature[];
+  advanced: PlanFeature[];
+  elitePrice: string;
+  eliteBefore: string;
+  elite: PlanFeature[];
+} = {
+  essentialPrice: "$2,490",
+  essential: [
+    "Acceso a la plataforma digital",
+    "+20 exámenes de simulación",
+    "Tutor de IA Integrado",
+    "+5,000 preguntas de práctica",
+    "Lecciones en video",
+  ],
+  advanced: hasTwoPlans ? TWO_PLAN_ADVANCED_FEATURES : [
+    "Diagnóstico de tu nivel",
+    "Plan de estudio personalizado",
+    { label: "Clases 1:1 en vivo", note: "10 a 20 h (ajustable según diagnóstico)" },
+    "Horarios flexibles adaptables",
+  ],
+  elitePrice: landing.elitePrice ?? "$24,650",
+  eliteBefore: landing.eliteBefore ?? "$29,000",
+  elite: [
+    `${landing.eliteHours ?? 40} horas de clase en vivo 1:1`,
+    "Maestros certificados",
+    "Retroalimentación detallada",
+    hasTwoPlans ? "Kit de estrategia para el examen" : "Kit de estrategia para el día del examen",
+  ],
+};
+
+const blogCategoryByCourse: Record<string, string> = { "toefl-ibt": "toefl", "piense-ii": "admisiones", act: "admisiones" };
+const examKeyword = program.exam.toLowerCase().split(/[\s-]/)[0];
+const allPosts = await getPublishedPosts();
+const candidates = [
+  ...(await getPostsByCategory(blogCategoryByCourse[program.slug] ?? program.slug)),
+  ...allPosts.filter((p) => `${p.data.title} ${p.data.description}`.toLowerCase().includes(examKeyword)),
+  ...(await getPostsByCategory("admisiones")),
+  ...(await getPostsByCategory("universidades")),
+  ...(await getPostsByCategory("consejos-de-estudio")),
+];
+const relatedPosts = [...new Map(candidates.map((p) => [p.id, p])).values()].slice(0, 3);
+
+// Preguntas de costo y modalidad: cubren búsquedas de compra y alimentan el FAQPage.
+// Todas las landings muestran únicamente las preguntas de Figma.
+const faqs = program.faqs;
+
+const courseTestimonials = TESTIMONIALS.filter((t) => t.program.toUpperCase() === landing.testimonialKey);
+
+const schema = [
+  courseSchema(program),
+  faqSchema(faqs),
+  breadcrumbSchema([
+    { name: "Inicio", url: SITE.url },
+    { name: "Cursos", url: `${SITE.url}/#programas` },
+    { name: program.exam, url: `${SITE.url}/${program.slug}` },
+  ]),
+];
+---
+
+<Base title={program.metaTitle} description={program.metaDescription} schema={schema} stickyCta={false}>
+  <div data-course={program.slug} data-two-plans={hasTwoPlans ? "" : undefined} data-figma-hero={hasTwoPlans || program.slug === "paa" ? "" : undefined}>
+  <!-- HERO (oscuro) -->
+  <section class="course-hero relative overflow-hidden hairline-b-dim" style="background-color: rgb(6 10 10)">
+    <div class="pointer-events-none absolute -right-32 top-0 h-[34rem] w-[34rem] rounded-full bg-teal-600/12 blur-[130px]" aria-hidden="true"></div>
+
+    <div class="container-edge relative pb-16 pt-36 lg:pt-40 lg:min-h-[45rem] lg:pb-14">
+      <div class="relative z-10 max-w-2xl lg:max-w-[55%] xl:max-w-[58%] lg:pt-4">
+        <nav aria-label="Ruta de navegación" class="font-mono text-[11px] tracking-[0.18em] text-ink-400 uppercase">
+          <a href="/" class="transition-colors hover:text-teal-300">Inicio</a>
+          <span aria-hidden="true"> / </span>
+          <a href="/#programas" class="transition-colors hover:text-teal-300">Cursos</a>
+          <span aria-hidden="true"> / </span>
+          <span class="text-teal-400">{program.exam}</span>
+        </nav>
+
+        <div class="mt-5">
+          <h1 class="font-display text-[clamp(2.5rem,5.2vw,4.25rem)] leading-[1.08] font-semibold tracking-[-0.03em] text-pearl">
+            {landing.heroLines.map((line) => (<Fragment>{line}<br /></Fragment>))}
+            <span class="text-[#00cfab]">¡garantizado!</span>
+          </h1>
+          <p class="mt-6 max-w-lg text-[17px] leading-relaxed text-ink-300">
+            {landing.heroSub}
+          </p>
+        </div>
+
+        <div class="mt-9 flex flex-wrap items-center gap-4" data-reveal>
+          <a href="#precios" class="inline-flex items-center justify-center rounded-full bg-[#00cfab] px-8 py-3.5 font-display text-[13px] font-bold tracking-widest text-[#061713] transition-transform hover:scale-[1.02] shadow-md uppercase" data-magnetic data-event={`program_cta_${program.slug}`}>
+            VER PRECIOS
+          </a>
+          <a href="#contacto" class="inline-flex items-center justify-center rounded-full bg-[#121c19] border border-white/10 px-8 py-3.5 font-display text-[13px] font-bold tracking-widest text-pearl transition-colors hover:bg-white/10 uppercase" data-magnetic>
+            HAZ TU DIAGNÓSTICO GRATIS
+          </a>
+        </div>
+      </div>
+
+      <div class="course-hero-image-wrapper pointer-events-none relative mx-auto mt-12 w-full max-w-xl sm:max-w-2xl lg:absolute lg:right-0 xl:right-4 lg:bottom-0 lg:mx-0 lg:mt-0 lg:w-[54%] lg:max-w-[720px] xl:max-w-[760px]">
+        {(
+        <div class="course-seal absolute -top-7 -left-7 sm:-top-9 sm:-left-9 lg:-top-11 lg:-left-11 z-20 size-40 sm:size-48 lg:size-52 select-none">
+          <svg viewBox="-12 -12 224 224" class="size-full font-display overflow-visible" aria-hidden="true" text-rendering="geometricPrecision">
+            <defs>
+              <filter id="paaSealShadow" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="6" stdDeviation="7" flood-color="#000" flood-opacity="0.55" /></filter>
+              <linearGradient id="paaSealGrad" x1="15%" y1="10%" x2="85%" y2="90%">
+                <stop offset="0%" stop-color="#09695b" />
+                <stop offset="55%" stop-color="#0b7f6e" />
+                <stop offset="100%" stop-color="#0f8d79" />
+              </linearGradient>
+              <path id="paaSealWave" d="M 182.00 100.00 Q 199.10 126.55 171.01 141.00 Q 172.55 172.55 141.00 171.01 Q 126.55 199.10 100.00 182.00 Q 73.45 199.10 59.00 171.01 Q 27.45 172.55 28.99 141.00 Q 0.90 126.55 18.00 100.00 Q 0.90 73.45 28.99 59.00 Q 27.45 27.45 59.00 28.99 Q 73.45 0.90 100.00 18.00 Q 126.55 0.90 141.00 28.99 Q 172.55 27.45 171.01 59.00 Q 199.10 73.45 182.00 100.00 Z" />
+            </defs>
+            <g transform="rotate(-6 100 100)">
+            <use href="#paaSealWave" fill="url(#paaSealGrad)" filter="url(#paaSealShadow)" />
+            <use href="#paaSealWave" fill="none" stroke="#2dd4bf" stroke-width="1.35" opacity="0.85" transform="translate(100,100) scale(0.87) translate(-100,-100)" />
+            <text x="100" y="65" text-anchor="middle" fill="#a7f3d0" font-size="13.5" font-weight="600" letter-spacing="3">GARANTÍA</text>
+            <text x="100" y="109" text-anchor="middle" fill="#ffffff" font-size="38" font-weight="800" letter-spacing="-1">+{landing.sealPoints} <tspan font-size="13.5" font-weight="700" letter-spacing="0" dy="-2">pts</tspan></text>
+            <text x="100" y="135" text-anchor="middle" fill="#e6fffb" font-size="9.5" font-weight="600" opacity="1">sobre tu diagnóstico inicial</text>
+            </g>
+          </svg>
+        </div>
+        )}
+        {program.heroImage ? (
+          <img
+            src={program.heroImage.src}
+            alt={`Garantía +${landing.sealPoints} pts sobre tu diagnóstico inicial - Plataforma de práctica ${landing.label}`}
+            width={program.heroImage.width}
+            height={program.heroImage.height}
+            loading="eager"
+            fetchpriority="high"
+            decoding="sync"
+            class:list={["w-full", program.slug === "sat" && "aspect-[1557/766] object-cover object-left-top"]}
+          />
+        ) : (
+          <div class="aspect-[1262/766] w-full rounded-2xl border border-white/10 bg-gradient-to-br from-[#0c2f27] via-[#08201a] to-[#061411] sm:rounded-3xl" aria-hidden="true"></div>
+        )}
+      </div>
+    </div>
+  </section>
+
+  <!-- MÉTRICAS -->
+  <section class="hairline-b course-metrics-paa" aria-label="El programa en números">
+    <div class="container-edge grid grid-cols-2 lg:grid-cols-4">
+      {landing.stats.map((s) => (
+        <div class="px-5 py-9 sm:px-6" data-reveal>
+          <p class="font-display whitespace-nowrap text-[1.7rem] font-semibold tracking-tight text-ink-950 min-[420px]:text-[2.1rem] sm:text-[2.75rem]">{s.prefix && <span class="text-[#00cfab]">{s.prefix}</span>}{s.text ? s.text : s.value?.toLocaleString("es-MX")}</p>
+          <p class="mt-2 font-mono text-[10px] tracking-[0.18em] uppercase text-teal-200/60">{s.label}</p>
+        </div>
+      ))}
+    </div>
+  </section>
+
+    <!-- ======================================================== -->
+    <!-- 1. DOMINA TU EXAMEN PAA (la chica + tabs)                -->
+    <!-- 2. PREPARACIÓN ACADÉMICA A TU MEDIDA (4 tarjetas)        -->
+    <!-- 3. ENTRENA COMO SI YA FUERA EL DÍA DEL EXAMEN (mockup)   -->
+    <!-- 4. LA MEJOR OPCIÓN PARA APROBAR (Precios 3 tarjetas)     -->
+    <!-- 5. ELLOS YA LOGRARON SU META (Testimonios PAA)           -->
+    <!-- 6. RESOLVEMOS TUS DUDAS (Laptop + FAQs)                  -->
+    <!-- ======================================================== -->
+
+    <!-- 1. DOMINA TU EXAMEN PAA, TODAS LAS SECCIONES (oscuro) -->
+    <section class="course-sections relative overflow-hidden pt-12 pb-16 hairline-t-dim" style="background-color: rgb(8 13 13)" aria-label={`Secciones del examen ${program.exam}`}>
+      <div class="pointer-events-none absolute -left-40 top-0 h-[40rem] w-[40rem] rounded-full bg-[#0a1f1c] blur-[60px]" aria-hidden="true"></div>
+
+      <div class="container-edge grid gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-12 items-end">
+        <!-- Columna izquierda: Figura verde orgánica + Chica + Check (Figma) -->
+        <div class="course-student relative flex items-end justify-center self-end min-h-[380px] sm:min-h-[460px] lg:min-h-[540px]" data-reveal={hasTwoPlans ? undefined : true}>
+          <div class="course-blob pointer-events-none absolute -left-[28%] bottom-[-12%] h-[96%] w-[150%] rounded-[50%] bg-[#0c2b24]/70" aria-hidden="true"></div>
+
+          <!-- Badge flotante check circular verde como en Figma -->
+          <img src="/images/check-badge.svg" alt="" width="72" height="72" aria-hidden="true" class="course-check absolute left-2 sm:left-6 lg:-left-3 xl:-left-14 top-[12%] z-20 size-14 lg:size-[4.5rem]" data-reveal={hasTwoPlans ? true : undefined} />
+
+          <!-- Estudiante sentada con tablet -->
+          <img
+            src={program.skillsImage}
+            alt={`Estudiante preparándose para el examen ${program.exam}`}
+            width="812"
+            height="745"
+            loading="lazy"
+            decoding="async"
+            class="student-img relative z-10 w-full max-w-[420px] sm:max-w-[520px] lg:max-w-none object-contain object-bottom" style={`--sw: ${landing.studentWidth ?? 150}%`}
+            data-reveal={hasTwoPlans ? true : undefined}
+          />
+        </div>
+
+        <!-- Columna de Tabs a la derecha -->
+        <div class="course-exam-details relative z-10 w-full min-w-0 lg:pt-8 lg:pb-6 lg:max-w-[554px]" data-reveal>
+          <h2 class="font-display text-4xl font-semibold leading-[1.05] tracking-tight text-pearl sm:text-5xl">
+            {landing.examHeading}<br />
+            <span class="text-[#00cfab]">todas las secciones.</span>
+          </h2>
+          <p class="mt-5 max-w-lg text-base leading-relaxed text-ink-300">
+            {landing.examIntro}
+          </p>
+
+          <div class="mt-8" data-exam-tabs>
+            <div class="flex gap-1.5 overflow-x-auto rounded-[2rem] border border-white/5 bg-[#0b1613]/50 p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" style={(program.examSections?.length ?? 4) <= 2 ? "max-width: 17rem" : undefined} role="tablist" aria-label={`Secciones del examen ${program.exam}`}>
+              {program.examSections?.map((s, i) => (
+                <button
+                  type="button"
+                  role="tab"
+                  class="exam-tab flex shrink-0 items-center justify-center gap-2 whitespace-nowrap rounded-full px-3.5 py-2.5 font-display text-sm font-semibold text-ink-400 transition-all border border-transparent sm:flex-1 sm:shrink sm:px-2"
+                  data-exam-tab
+                  data-index={i}
+                  id={`exam-tab-paa-${i}`}
+                  aria-controls={`exam-panel-paa-${i}`}
+                  tabindex={i === 0 ? 0 : -1}
+                  aria-selected={i === 0 ? "true" : "false"}
+                >
+                  <Icon name={examIcons[i] ?? "ph:circle"} class="size-[1.125rem] shrink-0 opacity-70 transition-opacity" aria-hidden="true" />
+                  <span>{s.tabLabel ?? s.name}</span>
+                </button>
+              ))}
+            </div>
+
+            {program.examSections?.map((s, i) => (
+              <div class="exam-panel mt-4 flex min-h-[35rem] flex-col justify-between overflow-hidden rounded-[1.5rem] border border-white/[0.04] bg-transparent backdrop-blur-xl shadow-2xl shadow-black/20 sm:min-h-[32rem]" data-exam-panel data-index={i} id={`exam-panel-paa-${i}`} role="tabpanel" aria-labelledby={`exam-tab-paa-${i}`} tabindex="0" hidden={i !== 0}>
+                <!-- Mitad superior azul/turquesa -->
+                <div class="flex flex-1 flex-col justify-between bg-[#172c26]/75 p-7 sm:p-8">
+                  <div>
+                    <h3 class="font-display text-2xl font-semibold tracking-tight text-pearl sm:text-[1.7rem]">
+                      {s.name}{s.panelSuffix && <span class="font-normal text-pearl/85"> — {s.panelSuffix}</span>}
+                    </h3>
+                    <p class="mt-3.5 max-w-2xl text-[15px] leading-relaxed text-pearl/70">{s.description}</p>
+                  </div>
+
+                  <div class="mt-8 flex flex-wrap gap-x-12 gap-y-4">
+                    {s.structure && (
+                      <div>
+                        <p class="font-mono text-[9px] font-bold tracking-[0.2em] text-pearl/40 uppercase">Estructura</p>
+                        <p class="mt-1 font-display text-[17px] font-semibold text-pearl">{s.structure}</p>
+                      </div>
+                    )}
+                    <div>
+                      <p class="font-mono text-[9px] font-bold tracking-[0.2em] text-pearl/40 uppercase">Tiempo total</p>
+                      <p class="mt-1 font-display text-[17px] font-semibold text-pearl">{s.time}</p>
+                    </div>
+                    <div>
+                      <p class="font-mono text-[9px] font-bold tracking-[0.2em] text-pearl/40 uppercase">Puntaje de sección</p>
+                      <p class="mt-1 font-display text-[17px] font-semibold text-[#00cfab]">
+                        {s.scoreRange} 
+                        <span class="text-[13px] font-normal text-pearl/40 ml-1">puntos</span>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Mitad inferior oscura -->
+                <div class="flex flex-1 flex-col justify-center bg-[#121413]/75 p-7 pt-6 sm:px-8 sm:pb-8 sm:pt-7">
+                  <div>
+                    <p class="font-mono text-[9px] font-bold tracking-[0.2em] text-pearl/40 uppercase">Actividades de la sección</p>
+                    <ul class="mt-5 space-y-6">
+                      {s.activities.map((a, j) => (
+                        <li class="flex gap-4">
+                          <span class="grid size-8 shrink-0 place-items-center rounded-full bg-[#1e3c33] font-mono text-[13px] font-semibold text-[#00cfab]">{j + 1}</span>
+                          <div class="pt-0.5">
+                            <p class="font-display text-[15px] font-semibold tracking-wide text-pearl">{a.title}</p>
+                            <p class="mt-1 text-[14px] leading-relaxed text-pearl/60">{a.detail}</p>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. PREPARACIÓN ACADÉMICA A TU MEDIDA (blanco) -->
+    <section class="course-preparation py-24 bg-white">
+      <div class="container-edge">
+        <h2 class="text-3xl sm:text-5xl font-display font-semibold tracking-tight text-ink-950" data-reveal>
+          Preparación académica <span class="text-[#008f7a]">a tu medida.</span>
+        </h2>
+        <p class="mt-5 max-w-2xl text-base leading-relaxed text-ink-600" data-reveal>{academicIntro}</p>
+
+        <div class="mt-12 grid gap-5 lg:grid-cols-12">
+          {program.features.map((f, i) => {
+            const isWide = i === 0 || i === program.features.length - 1;
+            const img = i === 0 ? program.guideImage : i === program.features.length - 1 ? program.guaranteeImage : undefined;
+            return (
+              <div class:list={[
+                "relative flex flex-col justify-center overflow-hidden rounded-3xl border border-ink-950/[0.04] p-7 sm:p-8 min-h-[190px]",
+                "bg-[#ebedec]",
+                isWide ? "lg:col-span-8" : "lg:col-span-4"
+              ]} data-reveal>
+                <div class:list={["relative z-10", isWide ? "max-w-xs sm:max-w-sm lg:max-w-[19rem] xl:max-w-[21rem]" : "max-w-full"]}>
+                  <div class="flex items-center gap-4">
+                    <span class="grid size-12 shrink-0 place-items-center rounded-full bg-[#008f7a] text-white shadow-sm">
+                      <Icon name={featureIcons[i] ?? "ph:check"} class="size-6 text-white" aria-hidden="true" />
+                    </span>
+                    <h3 class="font-display text-xl sm:text-[1.28rem] font-semibold tracking-tight text-ink-950">{f.title}</h3>
+                  </div>
+                  <p class="mt-3.5 text-[14px] sm:text-[15px] leading-relaxed text-ink-600">{f.detail}</p>
+                </div>
+                {img && (
+                  <img
+                    src={img}
+                    alt={f.title}
+                    width={i === 0 ? "800" : "944"}
+                    height={i === 0 ? "977" : "740"}
+                    loading="lazy"
+                    decoding="async"
+                    class:list={[
+                      "pointer-events-none absolute object-contain transition-opacity drop-shadow-md",
+                      i === 0
+                        ? "right-4 sm:right-10 -bottom-10 sm:-bottom-12 w-40 sm:w-48 lg:w-[220px]"
+                        : "right-3 sm:right-6 bottom-0 w-44 sm:w-52 lg:w-[250px]"
+                    ]}
+                    aria-hidden="true"
+                  />
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. ENTRENA COMO SI YA FUERA EL DÍA DEL EXAMEN (oscuro) -->
+    <section class="relative overflow-hidden py-24 hairline-t-dim hairline-b-dim" style="background-color: rgb(8 16 14)" aria-label={`Plataforma de simulación ${program.exam}`}>
+      <div class="pointer-events-none absolute -left-24 top-1/2 -translate-y-1/2 h-[42rem] w-[62rem] rounded-[50%] bg-[#0c2b24]/45 blur-[2px] -rotate-12" aria-hidden="true"></div>
+      <div class="pointer-events-none absolute right-0 top-1/2 -translate-y-1/2 h-[38rem] w-[38rem] rounded-full bg-teal-600/10 blur-[130px]" aria-hidden="true"></div>
+
+      <div class="container-edge relative grid items-center gap-12 lg:grid-cols-[1.02fr_0.98fr] lg:gap-16">
+        <div data-reveal>
+          <h2 class="font-display text-[clamp(2.15rem,4vw,3.25rem)] font-semibold leading-[1.08] tracking-tight text-pearl">
+            {landing.platformHeading ? (
+              <Fragment>{landing.platformHeading.line}<br /><span class="text-[#00cfab]">{landing.platformHeading.accent}</span></Fragment>
+            ) : (
+              <Fragment>Entrena como si ya<br />fuera <span class="text-[#00cfab]">el día del examen.</span></Fragment>
+            )}
+          </h2>
+
+          <p class="mt-5 max-w-xl text-[16px] sm:text-[17px] leading-relaxed text-ink-300">
+            {landing.platformIntro}
+          </p>
+
+          <ul class="mt-8 divide-y divide-white/10 border-t border-white/10">
+            {landing.platformBullets.map((item) => (
+              <li class="flex items-start gap-4 py-5">
+                <span class="grid size-10 shrink-0 place-items-center rounded-xl bg-teal-950/90 border border-teal-500/30 text-[#00cfab] mt-0.5">
+                  <Icon name={item.icon} class="size-5" />
+                </span>
+                <div>
+                  <h3 class="font-display text-[16px] font-semibold text-pearl">{item.title}</h3>
+                  <p class="mt-1 text-[14px] leading-relaxed text-ink-300">{item.detail}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <!-- Tarjeta de progreso de plataforma (Asset de Figma) -->
+        <div class="relative mx-auto w-full max-w-lg lg:max-w-none flex justify-center" data-reveal>
+          <div class="relative w-full max-w-[540px]">
+            <div class="relative mx-auto w-full max-w-[470px] [perspective:1400px]" role="img" aria-label={`Panel de progreso por sección de la plataforma ${landing.label}`}>
+              <div class="relative origin-center rounded-[1.75rem] bg-gradient-to-br from-white to-[#e8f0ee] p-7 shadow-[0_30px_60px_rgba(0,0,0,0.5)] sm:p-9" style="transform: rotateX(8deg) rotateY(-14deg) rotateZ(-9deg);">
+                <div class="flex items-start justify-between">
+                  <p class="font-mono text-[9px] font-bold uppercase tracking-[0.18em] text-ink-400">Progreso general</p>
+                  <p class="font-display text-3xl font-semibold tracking-tight text-[#0b7f6e]">{landing.platformOverall ?? "80%"}</p>
+                </div>
+                <ul class="mt-6 space-y-5" aria-hidden="true">
+                  {(landing.platformBars ?? (program.examSections ?? []).slice(0, 4).map((x, i): { label: string; value: number; display?: string } => ({ label: x.name, value: [84, 67, 72, 64][i % 4] }))).map((bar) => (
+                    <li class="grid grid-cols-[5.5rem_1fr_2rem] items-center gap-3">
+                      <span class="font-display text-[12px] font-medium text-ink-700">{bar.label}</span>
+                      <span class="h-[5px] rounded-full bg-ink-100"><span class="block h-[5px] rounded-full bg-[#0b9e86]" style={`width: ${bar.value}%`}></span></span>
+                      <span class="text-right text-[10px] text-ink-400">{bar.display ?? `${bar.value}%`}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              {(landing.platformScore || landing.platformScoreText) && (
+                <div class="absolute -bottom-6 right-[-2%] rounded-2xl bg-[#0b2a24] px-5 py-3 shadow-xl ring-1 ring-teal-400/20" style="transform: rotateZ(-9deg);">
+                  <p class="font-mono text-[8px] uppercase tracking-[0.14em] text-teal-200/70">Último simulacro</p>
+                  <p class="font-display text-lg font-semibold text-white">{landing.platformScoreText ?? `+${landing.platformScore?.toLocaleString("en-US")} puntos`}</p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. LA MEJOR OPCIÓN PARA APROBAR - PRECIOS (Diseño exacto de Figma) -->
+    <section id="precios" class="bg-[#eff2f1] py-24 hairline-b" aria-label={`Planes y precios del curso ${program.exam}`}>
+      <div class="container-edge !max-w-[90rem]">
+        <div class:list={["grid items-center gap-12 lg:gap-12 xl:gap-14", hasTwoPlans ? "lg:grid-cols-[0.85fr_1.15fr]" : "lg:grid-cols-[0.68fr_1.48fr]"]}>
+          <!-- Columna izquierda: Título, intro y lista vertical de 4 beneficios -->
+          <div data-reveal class="space-y-5">
+            <h2 class="font-display text-[clamp(2.35rem,4.4vw,3.5rem)] font-semibold leading-[1.06] tracking-tight text-ink-950">
+              La mejor {landing.priceHeading ?? "opción"} <br />
+              <span class="text-[#008f7a]">para aprobar.</span>
+            </h2>
+            <p class="text-[15px] leading-relaxed text-ink-600 max-w-md">
+              En nuestro curso {landing.label} diseñamos una metodología flexible con la que aseguras que cada hora de estudio se traduzca en un puntaje real{hasTwoPlans ? "." : " y medible."}
+            </p>
+
+            <ul class="divide-y divide-ink-950/[0.08] pt-2">
+              {priceBenefits.map((b) => (
+                <li class="flex items-center gap-3.5 py-3.5 text-[14.5px] font-display font-medium text-ink-800">
+                  <span class="grid size-6 shrink-0 place-items-center rounded-full bg-[#007a68] text-white" aria-hidden="true">
+                    <Icon name="ph:check" class="size-3.5 text-white stroke-[3]" />
+                  </span>
+                  <span>{b}</span>
+                </li>
+              ))}
+            </ul>
+            <p class="pt-2">
+              <a href={`${pricingPath(program.slug)}/`} class="inline-flex items-center gap-2 font-display text-[14px] font-semibold text-[#007a68] hover:underline">
+                Ver todos los planes del curso {landing.label}
+                <Icon name="ph:arrow-right" class="size-4" aria-hidden="true" />
+              </a>
+            </p>
+          </div>
+
+          <div class:list={["grid gap-6 lg:gap-0 items-stretch", hasTwoPlans ? "w-full max-w-[46rem] justify-self-center lg:grid-cols-[1.08fr_1fr]" : "lg:grid-cols-[1fr_1.12fr_1fr]"]} data-reveal>
+            {!hasTwoPlans && (
+              <div class="bg-white rounded-[1.75rem] lg:rounded-r-none p-6 xl:p-7 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] border border-black/[0.04] lg:border-r-0">
+                <div>
+                  <div class="min-h-[7.25rem]">
+                    <h3 class="font-display text-[1.9rem] xl:text-[2.15rem] font-extrabold tracking-tight text-[#1b2a38] leading-none">Pro Esencial</h3>
+                    <p class="mt-2.5 text-[14.5px] leading-relaxed text-slate-500">Para estudiantes disciplinados que buscan material de alta calidad.</p>
+                  </div>
+
+                  <div class="mt-2 min-h-[6.25rem] flex flex-col justify-end">
+                    <p class="text-[12.5px] font-semibold text-slate-600">Pago único, acceso por 6 meses</p>
+                    <div class="mt-1 flex items-baseline gap-1 text-[#1b2a38]">
+                      <span class="font-display text-[2.2rem] xl:text-[2.6rem] font-extrabold tracking-tight leading-none">{plans.essentialPrice}</span>
+                      <span class="text-[12.5px] font-bold text-slate-500 uppercase">MXN</span>
+                    </div>
+                  </div>
+
+                  <a
+                    href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hola, me interesa el plan Pro Esencial del curso ${program.exam}. ¿Me pueden dar más información?`)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="mt-5 inline-flex w-full items-center justify-center rounded-full bg-[#00cfab] py-3 px-4 font-display text-[13.5px] font-bold tracking-wider text-[#061713] transition-colors hover:bg-[#00bda0] uppercase"
+                    data-magnetic
+                  >
+                    CONTÁCTANOS
+                  </a>
+
+                  <div class="my-5 h-px w-full bg-slate-200/70" aria-hidden="true"></div>
+
+                  <p class="font-mono text-[10.5px] font-bold tracking-wider text-[#008f7a] uppercase">¿QUÉ INCLUYE ESTE PLAN?</p>
+                  <ul class="mt-3.5 space-y-3">
+                    {plans.essential.map((feature) => (
+                      <li class="flex items-start gap-2.5 text-[15px] text-slate-600 font-medium">
+                        <Icon name="ph:check-circle" class="size-4 shrink-0 text-[#008f7a] mt-0.5" />
+                        {typeof feature === "string" ? (
+                          <span>{feature}</span>
+                        ) : (
+                          <div>
+                            <span>{feature.label}</span>
+                            <span class="block text-[12.5px] text-slate-400">{feature.note}</span>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            )}
+
+            <!-- Card 2: Pro Avanzado (Blanca, mitad derecha unificada con badge RECOMENDADO y selector compacto) -->
+            <div class:list={["relative bg-white rounded-[1.75rem] p-6 xl:p-7 flex flex-col justify-between shadow-[0_20px_50px_-20px_rgba(0,0,0,0.08)] border border-black/[0.04]", hasTwoPlans ? "lg:rounded-r-none lg:border-r-0" : "lg:rounded-none lg:border-l lg:border-slate-200/80"]}>
+              <span class="absolute -top-3 right-6 whitespace-nowrap rounded-full bg-[#007a68] px-3.5 py-1 font-mono text-[10.5px] font-bold tracking-[0.14em] text-white shadow-md uppercase">
+                RECOMENDADO
+              </span>
+
+              <div>
+                <div class={headerHeight}>
+                  <h3 class="font-display text-[1.9rem] xl:text-[2.15rem] font-extrabold tracking-tight text-[#1b2a38] leading-none">Pro Avanzado</h3>
+                  <p class="mt-2.5 text-[14.5px] leading-relaxed text-slate-500">Evalúa tu nivel y trabaja en tus debilidades con la ayuda de nuestros expertos.</p>
+                </div>
+
+                <div class:list={["flex flex-col", priceBlock]}>
+                  <HourPricePicker packages={program.slug === "toefl-ibt" ? TOEFL_HOUR_PACKAGES : PAA_HOUR_PACKAGES} exam={program.exam} note="Elige tus clases en vivo:" compact />
+                </div>
+
+                <a
+                  href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hola, me interesa el plan Pro Avanzado del curso ${program.exam}. ¿Me pueden dar más información?`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-5 inline-flex w-full items-center justify-center rounded-full bg-[#00cfab] py-3 px-4 font-display text-[13.5px] font-bold tracking-wider text-[#061713] transition-colors hover:bg-[#00bda0] uppercase"
+                  data-magnetic
+                >
+                  CONTÁCTANOS
+                </a>
+
+                <div class="my-5 h-px w-full bg-slate-200/70" aria-hidden="true"></div>
+
+                <p class="font-mono text-[10.5px] font-bold tracking-wider text-[#008f7a] uppercase">{hasTwoPlans ? "¿QUÉ INCLUYE ESTE PLAN?" : "INCLUYE TODO DEL PLAN ESENCIAL, MÁS:"}</p>
+                <ul class="mt-3.5 space-y-3">
+                  {plans.advanced.map((feature) => (
+                    <li class="flex items-start gap-2.5 text-[15px] text-slate-600 font-medium">
+                      <Icon name="ph:check-circle" class="size-4 shrink-0 text-[#008f7a] mt-0.5" />
+                      {typeof feature === "string" ? (
+                        <span>{feature}</span>
+                      ) : (
+                        <div>
+                          <span>{feature.label}</span>
+                          <span class="block text-[12.5px] text-slate-400">{feature.note}</span>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+
+            <!-- Card 3: Pro Élite (Oscura Verde Pino elevada como en Figma) -->
+            <div
+              class="relative z-10 rounded-[1.75rem] border border-teal-500/20 p-6 xl:px-7 lg:-my-5 lg:pt-11 lg:pb-11 xl:pt-12 xl:pb-12 flex flex-col justify-between shadow-[0_24px_60px_-15px_rgba(4,22,18,0.45)] text-white"
+              style="background-image: linear-gradient(160deg, #102b26 0%, #0a201c 55%, #071714 100%)"
+            >
+              <div>
+                <div class={headerHeight}>
+                  <h3 class="font-display text-[1.9rem] xl:text-[2.15rem] font-extrabold tracking-tight text-pearl leading-none">Pro Élite</h3>
+                  <p class="mt-2.5 text-[14.5px] leading-relaxed text-slate-300/90">Programa intensivo con acompañamiento constante para resultados garantizados.</p>
+                </div>
+
+                <div class:list={["flex flex-col", priceBlock]} data-elite-price data-list={plans.eliteBefore ?? plans.elitePrice} data-cash={plans.eliteBefore ? plans.elitePrice : ""}>
+                  <div class="flex items-end justify-between gap-2">
+                    {plans.eliteBefore ? (
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked="true"
+                        data-cash-toggle
+                        aria-label="Ver el precio de pago único en efectivo con 15% de descuento"
+                        class="group inline-flex cursor-pointer items-center overflow-hidden rounded-full bg-white text-[9px] font-extrabold uppercase leading-none tracking-wide text-[#0b2a24] ring-1 ring-white/20 transition-shadow hover:ring-[#00cfab]"
+                      >
+                        <span class="px-2.5 py-1.5">Pago único</span>
+                        <span class="bg-slate-200 px-2.5 py-1.5 text-slate-600 transition-colors group-aria-checked:bg-[#00cfab] group-aria-checked:text-[#061713]">En efectivo -15%</span>
+                      </button>
+                    ) : (
+                      <>
+                        <p class="text-[12.5px] font-semibold text-slate-300">A partir de:</p>
+                        <span
+                          class="inline-flex flex-col items-center justify-center text-center bg-[#00cfab] pl-3.5 pr-2.5 py-1 text-[#061713] rounded-r-lg shrink-0"
+                          style="clip-path: polygon(9px 0%, 100% 0%, 100% 100%, 9px 100%, 0% 50%);"
+                        >
+                          <span class="font-display text-[7.5px] font-extrabold tracking-[0.04em] uppercase leading-none">PAGA DE CONTADO</span>
+                          <span class="font-display text-[10.5px] font-black uppercase leading-none mt-0.5">AHORRA 15%</span>
+                        </span>
+                      </>
+                    )}
+                  </div>
+                  <div class="mt-1 flex items-baseline gap-1 text-pearl">
+                    <span data-price-value class="font-display text-[2.2rem] xl:text-[2.6rem] font-extrabold tracking-tight leading-none">{plans.elitePrice}</span>
+                    <span class="text-[12.5px] font-bold text-slate-300 uppercase">/MXN</span>
+                  </div>
+                  {plans.eliteBefore && <p data-price-before class="mt-1 text-[11px] text-slate-400">Antes a {plans.eliteBefore}</p>}
+                </div>
+
+                <a
+                  href={`https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent(`Hola, me interesa el plan Pro Élite del curso ${program.exam}. ¿Me pueden dar más información?`)}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="mt-5 inline-flex w-full items-center justify-center rounded-full bg-[#00cfab] py-3 px-4 font-display text-[13.5px] font-bold tracking-wider text-[#061713] transition-colors hover:bg-[#00bda0] uppercase"
+                  data-magnetic
+                >
+                  CONTÁCTANOS
+                </a>
+
+                <div class="my-5 h-px w-full bg-white/10" aria-hidden="true"></div>
+
+                <p class="font-mono text-[10.5px] font-bold tracking-wider text-[#00cfab] uppercase">INCLUYE TODO DEL PLAN AVANZADO, MÁS:</p>
+                <ul class="mt-3.5 space-y-3">
+                  {plans.elite.map((feature) => (
+                    <li class="flex items-start gap-2.5 text-[15px] text-pearl/85 font-medium">
+                      <Icon name="ph:check-circle" class="size-4 shrink-0 text-[#00cfab] mt-0.5" />
+                      {typeof feature === "string" ? (
+                        <span>{feature}</span>
+                      ) : (
+                        <div>
+                          <span>{feature.label}</span>
+                          <span class="block text-[12.5px] text-slate-400">{feature.note}</span>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    {courseTestimonials.length > 0 && (
+      <section id="testimonios" class="bg-white py-20 hairline-b" aria-label={`Testimonios y casos de éxito ${program.exam}`}>
+        <div class="container-edge">
+          <div class="flex items-center justify-between gap-6" data-reveal>
+            <h2 class="font-display text-[clamp(2rem,4vw,3rem)] font-semibold leading-[1.05] tracking-tight text-ink-950">
+              Ellos ya lograron <span class="text-[#008f7a]">su meta.</span>
+            </h2>
+            <div class="flex shrink-0 gap-2" data-testimonial-controls>
+              <button type="button" data-testimonial-prev aria-label="Testimonio anterior" class="grid size-10 place-items-center rounded-full border border-ink-200 text-ink-700 transition-colors hover:bg-ink-50">
+                <Icon name="ph:arrow-right" class="size-4 rotate-180" aria-hidden="true" />
+              </button>
+              <button type="button" data-testimonial-next aria-label="Testimonio siguiente" class="grid size-10 place-items-center rounded-full border border-ink-200 text-ink-700 transition-colors hover:bg-ink-50">
+                <Icon name="ph:arrow-right" class="size-4" aria-hidden="true" />
+              </button>
+            </div>
+          </div>
+
+          <ul class="mt-10 flex snap-x snap-mandatory gap-5 overflow-x-auto pb-2 [scrollbar-width:none]" data-testimonial-track>
+            {courseTestimonials.map((t) => (
+              <li class="w-[17.5rem] shrink-0 snap-start rounded-3xl bg-[#eef1f0] p-6 sm:w-[19rem] lg:w-[calc((100%-3.75rem)/4)]" data-reveal>
+                <div class="flex items-center justify-between gap-3">
+                  <div class="flex items-center gap-3">
+                    <img src={t.image} alt={t.name} width="44" height="44" loading="lazy" decoding="async" class="size-11 rounded-full border border-ink-950/10 object-cover" />
+                    <div>
+                      <h3 class="font-display text-[15px] font-semibold text-ink-950">{t.name}</h3>
+                      <p class="font-mono text-[10px] font-semibold uppercase tracking-wider text-teal-600">Curso {landing.label}</p>
+                    </div>
+                  </div>
+                  <span class="grid size-8 place-items-center rounded-full bg-teal-50 text-teal-600">
+                    <Icon name="ph:arrow-right" class="size-4" aria-hidden="true" />
+                  </span>
+                </div>
+                <blockquote class="mt-4 text-[13.5px] leading-relaxed text-ink-700">&ldquo;{t.quote}&rdquo;</blockquote>
+              </li>
+            ))}
+          </ul>
+
+          <p class="mt-8">
+            <a href={`${testimonialsPath(program.slug)}/`} class="inline-flex items-center gap-2 font-display text-[15px] font-semibold text-[#008f7a] hover:underline">
+              Ver todos los testimonios del curso {landing.label}
+              <Icon name="ph:arrow-right" class="size-4" aria-hidden="true" />
+            </a>
+          </p>
+        </div>
+      </section>
+    )}
+
+    <!-- 6. RESOLVEMOS TUS DUDAS (blanco) -->
+    <section class="course-faq py-24 bg-white" aria-label={`Preguntas frecuentes sobre el curso ${program.exam}`}>
+      <div class="container-edge grid items-center gap-12 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
+        <div class="flex items-center justify-center" data-reveal>
+          <div class="relative mx-auto w-full max-w-[460px]">
+            <!-- Animación GIF detrás -->
+            <img src="/images/animation-faq-trans.gif" alt="" width="300" height="300" loading="lazy" decoding="async" class="absolute left-0 top-[10%] z-0 w-[35%] max-w-[220px] sm:-left-4 lg:-left-6" aria-hidden="true" />
+            <img src={program.faqImage} alt={`Simulador de práctica del examen ${program.exam} en laptop`} width="1004" height="814" loading="lazy" decoding="async" class="relative z-10 w-full drop-shadow-2xl" />
+          </div>
+        </div>
+        <div data-reveal>
+          <h2 class="mb-8 font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink-950">
+            Resolvemos <span class="text-[#008f7a]">tus dudas.</span>
+          </h2>
+          <FAQList faqs={faqs} name={`faq-${program.slug}`} defaultOpenFirst={false} />
+        </div>
+      </div>
+    </section>
+
+  {relatedPosts.length > 0 && (
+    <section class="bg-white py-20 hairline-t" aria-label={`Artículos sobre ${program.exam}`}>
+      <div class="container-edge">
+        <h2 class="font-display text-3xl sm:text-4xl font-semibold tracking-tight text-ink-950">
+          Sigue <span class="text-[#008f7a]">preparándote.</span>
+        </h2>
+        <ul class="mt-8 grid gap-5 md:grid-cols-3">
+          {relatedPosts.map((post) => (
+            <li class="rounded-2xl border border-ink-950/[0.06] bg-ink-50/60 p-6 transition-colors hover:bg-white hover:border-teal-500/30">
+              <a href={`/blog/${post.id}/`} class="block">
+                <h3 class="font-display text-[17px] font-semibold leading-snug text-ink-950">{post.data.title}</h3>
+                <p class="mt-2 line-clamp-3 text-[14px] leading-relaxed text-ink-600">{post.data.description}</p>
+                <span class="mt-4 inline-flex items-center gap-2 font-display text-[14px] font-semibold text-[#008f7a]">
+                  Leer artículo
+                  <Icon name="ph:arrow-right" class="size-4" aria-hidden="true" />
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  )}
+
+  <!-- MENSAJE CTA (oscuro) -->
+  <section id="contacto" class="relative overflow-hidden py-24 hairline-t-dim" style="background-color: rgb(6 10 10)" aria-label="Comienza con un mensaje">
+    <div class="pointer-events-none absolute left-1/2 top-0 h-[30rem] w-[30rem] -translate-x-1/2 rounded-full bg-teal-600/10 blur-[130px]" aria-hidden="true"></div>
+
+    <div class="container-edge relative text-center">
+      <h2 class="mx-auto max-w-2xl font-display text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.05] tracking-tight text-pearl" data-reveal>
+        Tu preparación {program.exam} comienza<br />
+        <span class="text-[#00cfab]">con un mensaje.</span>
+      </h2>
+
+      <form id="course-msg-form" class="mx-auto mt-9 max-w-3xl" novalidate data-reveal>
+        <p class="text-[clamp(1.125rem,1.8vw,1.5rem)] leading-[2] font-display font-medium text-ink-100">
+          Hola, me llamo <input name="nombre" type="text" required autocomplete="name" aria-label="Tu nombre completo" placeholder="nombre completo" class="cm-field w-[14ch]" />.
+          Quiero informes del <span class="font-semibold text-[#00cfab]">curso {program.exam}{["paa", "sat", "piense-ii"].includes(program.slug) ? " del College Board" : ""}</span>.
+          Pueden escribirme a <input name="correo" type="email" required inputmode="email" autocomplete="email" spellcheck="false" aria-label="Tu correo electrónico" placeholder="tu@correo.com" class="cm-field w-[14ch]" />
+          o llamarme al <input name="telefono" type="tel" inputmode="tel" autocomplete="tel" aria-label="Tu número de teléfono" placeholder="tu número" class="cm-field w-[10ch]" />.
+        </p>
+        <button type="submit" class="inline-flex items-center justify-center rounded-full bg-[#00cfab] px-9 py-3.5 font-display text-[13px] font-bold tracking-widest text-[#061713] transition-transform hover:scale-[1.02] shadow-md uppercase mt-9" data-magnetic>
+          Enviar mensaje
+        </button>
+        <p id="course-msg-status" class="mt-4 text-sm text-teal-300" role="status" aria-live="polite"></p>
+      </form>
+    </div>
+  </section>
+  </div>
+</Base>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-testimonial-track]").forEach((track) => {
+    const root = track.closest("section");
+    const step = () => Math.max(track.clientWidth * 0.8, 280);
+    root?.querySelector("[data-testimonial-prev]")?.addEventListener("click", () => track.scrollBy({ left: -step(), behavior: "smooth" }));
+    root?.querySelector("[data-testimonial-next]")?.addEventListener("click", () => track.scrollBy({ left: step(), behavior: "smooth" }));
+  });
+</script>
+
+<script>
+  document.querySelectorAll<HTMLElement>("[data-elite-price]").forEach((box) => {
+    const toggle = box.querySelector<HTMLButtonElement>("[data-cash-toggle]");
+    if (!toggle) return;
+    const value = box.querySelector<HTMLElement>("[data-price-value]");
+    const before = box.querySelector<HTMLElement>("[data-price-before]");
+    toggle.addEventListener("click", () => {
+      const on = toggle.getAttribute("aria-checked") !== "true";
+      toggle.setAttribute("aria-checked", String(on));
+      if (value) value.textContent = on ? (box.dataset.cash ?? "") : (box.dataset.list ?? "");
+      before?.classList.toggle("hidden", !on);
+    });
+  });
+</script>
+
+<style>
+  /* Variantes desacopladas de SAT y PAA; los demás cursos conservan sus estilos heredados. */
+  [data-course], [data-course] { background: #fff; }
+  [data-course] :is(h1,h2,h3, .font-display), [data-course] :is(h1,h2,h3, .font-display) { font-family: var(--font-body); }
+  [data-course] :is(h1,h2) { font-weight: 400; letter-spacing: -.035em; }
+  [data-course] :is(h1,h2) em { font-style: normal; font-weight: inherit; color: #0d9488; }
+  [data-course] h1 { font-size: clamp(2.75rem, 5.6vw, 4.5rem); line-height: 1.1; }
+  
+  /* Métricas PAA con fondo exacto de Figma: #112321, sin líneas divisorias verticales claras */
+  .course-metrics-paa {
+    background-color: #112321 !important;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+  }
+  .course-metrics-paa p.font-display {
+    color: var(--color-pearl) !important;
+  }
+  .course-metrics-paa p.font-mono {
+    color: rgba(255, 255, 255, 0.6) !important;
+  }
+  .course-metrics-paa .border-l {
+    border-color: transparent !important;
+  }
+  .course-metrics-paa .max-lg\:border-t {
+    border-color: rgba(255, 255, 255, 0.05) !important;
+  }
+
+  [data-course] .course-hero h1 { margin-top: 0; }
+  [data-course] .course-preparation h3, [data-course] .course-preparation h3 { font-size: 1.5rem; font-weight: 500; }
+  [data-course] .course-preparation .rounded-3xl, [data-course] .course-preparation .rounded-3xl { border-radius: 1rem; background: #eaedec; min-height: 11.5rem; }
+  [data-course] .course-preparation .rounded-3xl:nth-child(-n+2) { min-height: 13.75rem; }
+  [data-course] .course-preparation img, [data-course] .course-preparation img { position: static; align-self: end; width: 11rem; opacity: 1; transform: none; margin-top: 1rem; }
+  [data-course] .course-sections, [data-course] .course-sections { background-color: #0d1614 !important; }
+  [data-course] .course-sections h2, [data-course] .course-sections h2 { font-size: clamp(2.25rem,4vw,3rem); }
+  [data-course] .course-sections .exam-panel, [data-course] .course-sections .exam-panel { min-height: 0; border-radius: 1.25rem; background: #172420; box-shadow: none; }
+  [data-course] .exam-panel > div:first-child, [data-course] .exam-panel > div:first-child { background: #1a3d36; padding: 1.5rem 2rem; }
+  [data-course] .exam-panel > div:last-child, [data-course] .exam-panel > div:last-child { padding: 1rem 2rem; }
+  [data-course] .exam-panel h3, [data-course] .exam-panel h3 { font-size: 1.625rem; }
+  [data-course] .exam-panel ul, [data-course] .exam-panel ul { margin-top: 1rem; }
+  [data-course] .exam-panel li + li, [data-course] .exam-panel li + li { margin-top: 1rem; }
+  [data-course] [role="tablist"], [data-course] [role="tablist"] { max-width: 100%; padding: .25rem; border-radius: 1rem; }
+  [data-course] .exam-tab, [data-course] .exam-tab { border-radius: .75rem; font-size: .875rem; white-space: nowrap; }
+  [data-course="sat"] .exam-tab:first-child { flex: 1.4; }
+  [data-course] .exam-tab:focus-visible, [data-course] .exam-tab:focus-visible { outline: 2px solid #2dd4bf; outline-offset: 3px; }
+  [data-course] .course-comparison, [data-course] .course-comparison { background: #f0f4f3; }
+  [data-course] .course-comparison h2 span, [data-course] .course-comparison h2 span { font-style: normal; }
+  [data-course] .course-comparison h2, [data-course] .course-comparison h2 { font-size: clamp(2.5rem,4vw,3rem); }
+  [data-course] .course-comparison ul li, [data-course] .course-comparison ul li { border-bottom: 1px solid #dce3e1; padding-bottom: 1rem; }
+  [data-course] .course-faq .hairline-t, [data-course] .course-faq .hairline-t { border-top: 0; }
+  [data-course] :global(.faq-item[data-active="true"] .faq-icon), [data-course] :global(.faq-item[data-active="true"] .faq-icon) { background: transparent; border-color: #e2e8e6; color: #060a0a; }
+  .sat-study-art { display: block; position: absolute; inset: 0 50% 0 0; overflow: hidden; }
+  .sat-study-art::before { content: ""; position: absolute; width: 70rem; height: 70rem; left: -6rem; top: 3rem; border: 8rem solid #12312b; border-radius: 50%; opacity: .5; }
+  .sat-study-art > span { position: absolute; z-index: 11; top: 23%; left: 20%; display: grid; place-items: center; width: 4.5rem; height: 4.5rem; border-radius: 50%; background: #0d9488; color: white; transform: rotate(-15deg); }
+  .sat-study-art svg { width: 2.75rem; height: 2.75rem; }
+
+  @media (min-width: 64rem) {
+    [data-course] .course-hero > .container-edge { min-height: 42rem; padding-top: 10.75rem; padding-bottom: 3rem; }
+    [data-course] .course-hero > .container-edge > div { padding-top: 0; }
+    [data-course] .course-hero-image { left: 49%; right: auto; width: 92%; max-width: none; }
+    [data-course] .course-hero-image-wrapper { left: auto; right: calc(50% - 50vw); width: 50vw; max-width: 880px; bottom: -3.5rem; }
+    /* El sello no debe tapar el panel izquierdo de la captura (como en Figma). */
+    /* TOEFL "Domina tu examen": figura más pequeña, separada del panel y check sólido como en Figma. */
+    [data-course="toefl-ibt"] .student-img { translate: -5.5rem 0; scale: .93; transform-origin: left bottom; }
+    [data-course="sat"] .course-seal { translate: 0 -2.75rem; }
+    [data-course="toefl-ibt"] .course-seal { translate: 0 -4.75rem; }
+  [data-course="act"] .course-seal { translate: 0 -4.5rem; }
+    [data-course] .course-preparation .rounded-3xl, [data-course] .course-preparation .rounded-3xl { padding: 2rem; }
+    [data-course] .course-preparation .rounded-3xl:first-child, [data-course] .course-preparation .rounded-3xl:first-child { grid-column: span 8; }
+    [data-course] .course-preparation .rounded-3xl:nth-child(2), [data-course] .course-preparation .rounded-3xl:nth-child(2) { grid-column: span 4; }
+    [data-course] .course-preparation .rounded-3xl:nth-child(3), [data-course] .course-preparation .rounded-3xl:nth-child(3) { grid-column: span 5; }
+    [data-course] .course-preparation .rounded-3xl:last-child, [data-course] .course-preparation .rounded-3xl:last-child { grid-column: span 7; }
+    [data-course] .course-preparation .rounded-3xl:has(img) > div, [data-course] .course-preparation .rounded-3xl:has(img) > div { max-width: 62%; }
+    [data-course] .course-preparation img, [data-course] .course-preparation img { position: absolute; right: 1rem; top: auto; bottom: 0; width: 31%; margin: 0; }
+    [data-course] .course-preparation .rounded-3xl:last-child img, [data-course] .course-preparation .rounded-3xl:last-child img { width: 36%; }
+    [data-course] .course-sections, [data-course] .course-sections { min-height: 40rem; padding-block: 5.5rem 0; }
+    [data-course] .course-sections > img, [data-course] .course-sections > img { height: 90%; width: 48%; max-width: none; left: 0; bottom: 0; object-fit: contain; object-position: right bottom; mask-image: none !important; -webkit-mask-image: none !important; }
+    [data-course] .course-sections .course-exam-details, [data-course] .course-sections .course-exam-details { padding-top: .5rem; }
+    [data-course] .course-comparison .course-comparison-table, [data-course] .course-comparison .course-comparison-table { grid-template-columns: .9fr 1.35fr 1.35fr; }
+  }
+  @media (max-width: 63.99rem) {
+    [data-course] .course-sections > .container-edge, [data-course] .course-sections > .container-edge { display: flex; flex-direction: column-reverse; }
+  }
+  @media (max-width: 39.99rem) {
+    [data-course] .exam-panel > div, [data-course] .exam-panel > div { padding: 1.25rem; }
+    [data-course] .course-sections img, [data-course] .course-sections img { max-height: 22rem; }
+    [data-course] .course-comparison .course-comparison-table, [data-course] .course-comparison .course-comparison-table { min-width: 0; grid-template-columns: .9fr 1.2fr 1fr; padding-inline: .5rem; border-radius: 1rem; }
+    [data-course] .course-comparison .course-comparison-table > div, [data-course] .course-comparison .course-comparison-table > div { padding-inline: .4rem; gap: .25rem; font-size: .8125rem; overflow-wrap: normal; }
+    [data-course] .course-comparison .course-comparison-table h3, [data-course] .course-comparison .course-comparison-table h3 { font-size: .875rem; }
+    [data-course] .course-comparison .course-comparison-table svg, [data-course] .course-comparison .course-comparison-table svg { display: none; }
+    [data-course] .course-comparison .course-comparison-table .size-5, [data-course] .course-comparison .course-comparison-table .size-5 { display: none; }
+    [data-course] .course-comparison .course-comparison-table .rounded-2xl, [data-course] .course-comparison .course-comparison-table .rounded-2xl { padding: .5rem; }
+    [data-course] .course-comparison .course-comparison-table .rounded-2xl p, [data-course] .course-comparison .course-comparison-table .rounded-2xl p { font-size: .65rem; }
+  }
+
+  /* SAT, GRE, GMAT y ACT: hero y "Domina tu examen" con las proporciones de Figma. */
+  @media (min-width: 64rem) {
+    /* La captura ocupa la mitad derecha y toca los bordes derecho e inferior del hero. */
+    [data-course][data-figma-hero] .course-hero > .container-edge { min-height: max(42rem, min(40vw, 48rem)); }
+    [data-course][data-figma-hero] .course-hero-image-wrapper { bottom: 0; right: calc(50% - 50vw); width: 50.5vw; max-width: 61rem; }
+    /* El sello se monta sobre la esquina superior izquierda de la captura, proporcional a ella. */
+    [data-course][data-figma-hero] .course-seal { top: 0; left: -5.5%; width: 24.5%; height: auto; aspect-ratio: 1; margin-top: -17.5%; translate: none; }
+
+    /* La persona termina en el borde de su columna para no tocar el texto. */
+    [data-course][data-two-plans] .course-student { position: static; min-width: 0; justify-content: flex-end; }
+    [data-course][data-two-plans] .student-img {
+      --u: min(1vw, 1.2rem);
+      flex: none;
+      max-width: none;
+      width: calc(var(--u) * var(--person) / var(--person-frac));
+      margin: 0 calc(var(--u) * var(--person) / var(--person-frac) * var(--empty-right) * -1) calc(var(--u) * var(--crop) * -1) 0;
+    }
+    [data-course][data-two-plans] .course-check { left: 9.9vw; top: 10.2vw; width: min(4.5vw, 5rem); height: auto; }
+    [data-course][data-two-plans] .course-blob { left: -15vw; bottom: -14%; width: 62vw; height: 82%; }
+    /* Todas las pestañas del examen visibles sin recorte (ACT tiene cinco). */
+    [data-course][data-two-plans] .course-sections .course-exam-details { max-width: 36rem; }
+    [data-course][data-two-plans] .exam-tab { gap: .3rem; padding-inline: .45rem; font-size: .8125rem; }
+    [data-course="act"] .exam-tab svg { display: none; }
+    /* --person: ancho visible en vw; --person-frac y --empty-right: márgenes del archivo; --crop: recorte inferior. */
+    [data-course="gre"] .student-img { --person: 32.4; --person-frac: .872; --empty-right: .041; --crop: 8.6; }
+    [data-course="gmat"] .student-img { --person: 36; --person-frac: .791; --empty-right: .009; --crop: 0.9; }
+    [data-course="sat"] .student-img { --person: 40.4; --person-frac: 1; --empty-right: 0; --crop: 2.2; }
+    [data-course="act"] .student-img { --person: 33; --person-frac: 1; --empty-right: 0; --crop: 2.3; }
+  }
+  /* Portátiles: texto del hero y captura en mitades separadas; pestañas sin iconos. */
+  @media (min-width: 64rem) and (max-width: 79.99rem) {
+    [data-course][data-figma-hero] .course-hero > .container-edge > div:not(.course-hero-image-wrapper) { max-width: 49%; }
+    [data-course][data-figma-hero] .course-hero-image-wrapper { width: 46vw; }
+    [data-course][data-two-plans] .exam-tab { font-size: .75rem; padding-inline: .3rem; }
+    [data-course][data-two-plans] .exam-tab svg { display: none; }
+  }
+
+  @media (min-width: 64rem) {
+    .student-img { width: var(--sw); margin-left: calc((var(--sw) - 100%) * -0.2); }
+  }
+  .exam-tab[aria-selected="true"] {
+    background: #132a24;
+    border-color: rgba(255, 255, 255, 0.08);
+    color: var(--color-pearl);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+  }
+  .exam-tab[aria-selected="true"] svg {
+    color: #00cfab;
+    opacity: 1;
+  }
+  .exam-tab:not([aria-selected="true"]):hover {
+    color: var(--color-pearl);
+    background: rgba(255, 255, 255, 0.03);
+  }
+  .cm-field {
+    display: inline-block;
+    background: transparent;
+    border: 0;
+    border-bottom: 2px dashed rgb(20 184 166 / 0.6);
+    color: var(--color-teal-300);
+    padding: 0 0.3em 0.1em;
+    outline: none;
+    text-align: center;
+    transition: border-color 0.25s, background-color 0.25s;
+    font: inherit;
+  }
+  .cm-field::placeholder { color: rgb(127 231 217 / 0.55); }
+  .cm-field:focus { border-bottom-color: #00cfab; background: rgb(20 184 166 / 0.06); }
+  .cm-field[aria-invalid="true"] { border-bottom-color: #f87171; }
+</style>
+
+<script define:vars={{ whatsapp: SITE.whatsapp, exam: program.exam, isModernCourse: true, isSat }}>
+  function initCoursePage() {
+    // Tabs de secciones del examen
+    const tabsRoot = document.querySelector("[data-exam-tabs]");
+    if (tabsRoot && !tabsRoot.dataset.bound) {
+      tabsRoot.dataset.bound = "true";
+      const tabs = Array.from(tabsRoot.querySelectorAll("[data-exam-tab]"));
+      const panels = Array.from(tabsRoot.querySelectorAll("[data-exam-panel]"));
+      tabsRoot.addEventListener("keydown", (event) => {
+        if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
+        const current = tabs.indexOf(document.activeElement);
+        if (current < 0) return;
+        event.preventDefault();
+        const next = event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : (current + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length;
+        tabs[next].click();
+        tabs[next].focus();
+      });
+      tabs.forEach((tab) => {
+        tab.addEventListener("click", () => {
+          const idx = tab.dataset.index;
+          tabs.forEach((t) => {
+            t.setAttribute("aria-selected", String(t === tab));
+            t.tabIndex = t === tab ? 0 : -1;
+          });
+          panels.forEach((p) => (p.hidden = p.dataset.index !== idx));
+        });
+      });
+    }
+
+    // Formulario de mensaje
+    const form = document.getElementById("course-msg-form");
+    if (form && !form.dataset.bound) {
+      form.dataset.bound = "true";
+      const status = document.getElementById("course-msg-status");
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const data = new FormData(form);
+        const nombre = String(data.get("nombre") || "").trim();
+        const correo = String(data.get("correo") || "").trim();
+        const telefono = String(data.get("telefono") || "").trim();
+        const setError = (name, msg) => {
+          const el = form.querySelector(`[name="${name}"]`);
+          el?.setAttribute("aria-invalid", "true");
+          el?.focus();
+          if (status) {
+            status.style.color = "";
+            status.textContent = msg;
+          }
+        };
+        if (nombre.length < 2) return setError("nombre", "Escribe tu nombre para continuar.");
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return setError("correo", "Escribe un correo válido.");
+        form.querySelectorAll("[aria-invalid]").forEach((el) => el.removeAttribute("aria-invalid"));
+        if (status) {
+          status.style.color = "";
+          status.textContent = "Enviando mensaje…";
+        }
+        const isModern = (typeof isModernCourse !== "undefined" && Boolean(isModernCourse)) || (typeof isSat !== "undefined" && Boolean(isSat));
+        if (isModern) {
+          if (form.dataset.submitting === "true") return;
+          form.dataset.submitting = "true";
+          const submit = form.querySelector('button[type="submit"]');
+          if (submit) submit.disabled = true;
+          const controller = new AbortController();
+          const timeout = setTimeout(() => controller.abort(), 15000);
+          fetch("/api/contact", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            signal: controller.signal,
+            body: JSON.stringify({ nombre, correo, telefono, curso: exam, fromUrl: window.location.href }),
+          }).then(async (response) => {
+            if (!response.ok || !(await response.json()).success) throw new Error("contact_failed");
+            if (status) status.textContent = "¡Mensaje enviado! Nuestro equipo se pondrá en contacto contigo.";
+            window.dataLayer?.push({ event: "generate_lead", lead_exam: exam });
+          }).catch(() => {
+            if (status) status.textContent = "No pudimos enviar el mensaje. Inténtalo de nuevo o contáctanos por WhatsApp.";
+          }).finally(() => {
+            clearTimeout(timeout);
+            form.dataset.submitting = "false";
+            if (submit) submit.disabled = false;
+            if (status) {
+              const link = document.createElement("a");
+              link.href = `https://wa.me/${whatsapp}?text=${encodeURIComponent(`Hola, me llamo ${nombre}. Quiero informes del curso ${exam}. Mi correo: ${correo}${telefono ? `. Mi teléfono: ${telefono}` : ""}`)}`;
+              link.target = "_blank";
+              link.rel = "noopener noreferrer";
+              link.className = "block mt-3 underline underline-offset-4";
+              link.textContent = "Continuar por WhatsApp";
+              status.append(link);
+            }
+          });
+          return;
+        }
+
+        if (form.dataset.submitting === "true") return;
+        form.dataset.submitting = "true";
+        const submitBtn = form.querySelector('button[type="submit"]');
+        if (submitBtn) submitBtn.disabled = true;
+
+        const msg = [
+          `Hola, me llamo ${nombre}.`,
+          `Quiero informes del curso ${exam}.`,
+          correo ? `Mi correo: ${correo}` : null,
+          telefono ? `Mi teléfono: ${telefono}` : null,
+        ].filter(Boolean).join("\n");
+
+        const openWhatsApp = () => {
+          window.open(`https://wa.me/${whatsapp}?text=${encodeURIComponent(msg)}`, "_blank", "noopener,noreferrer");
+        };
+
+        const controller = new AbortController();
+        const timeout = setTimeout(() => controller.abort(), 15000);
+
+        fetch("/api/contact", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ nombre, correo, telefono, curso: exam, fromUrl: window.location.href }),
+        })
+          .then(async (response) => {
+            if (!response.ok) {
+              const payload = await response.json().catch(() => ({}));
+              throw new Error(payload.error || "No se pudo enviar el mensaje.");
+            }
+
+            if (status) {
+              status.style.color = "";
+              status.innerHTML = `¡Mensaje enviado perfectamente! <br/><span class="text-xs text-teal-400/80 mt-1 block">Abriendo WhatsApp en 5 segundos...</span>`;
+            }
+            window.dataLayer?.push({ event: "generate_lead", lead_exam: exam });
+
+            setTimeout(() => {
+              if (status) status.innerHTML = "¡Mensaje enviado perfectamente!";
+              openWhatsApp();
+            }, 5000);
+          })
+          .catch((error) => {
+            // Nunca mostrar un éxito falso: si el correo falla, seguimos por WhatsApp.
+            console.error("[contact] No se pudo enviar el formulario:", error);
+            if (status) {
+              status.style.color = "#fca5a5";
+              status.innerHTML = `No pudimos enviar el correo. <br/><span class="text-xs opacity-80 mt-1 block">Te abrimos WhatsApp para no perder tu mensaje.</span>`;
+            }
+            setTimeout(openWhatsApp, 1500);
+          })
+          .finally(() => {
+            clearTimeout(timeout);
+            form.dataset.submitting = "false";
+            if (submitBtn) submitBtn.disabled = false;
+          });
+      });
+    }
+  }
+
+  initCoursePage();
+  document.addEventListener("astro:page-load", initCoursePage);
+</script>
