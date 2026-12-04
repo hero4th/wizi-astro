@@ -582,6 +582,7 @@ const can = (permission: string) => hasPermission(user, permission);
         {can(PERMISSIONS.USERS_READ) && <a href="/admin/usuarios">Usuarios</a>}
         {can(PERMISSIONS.BACKUP_EXPORT) && <a href="/admin/backup">Backup</a>}
         {can(PERMISSIONS.SECURITY_MANAGE) && <a href="/admin/seguridad">Seguridad</a>}
+        {can(PERMISSIONS.POSTS_READ) && <a href="/admin/ui-kit" target="_blank" rel="noopener">UI Kit ↗</a>}
         <a href="/blog" target="_blank">Ver blog ↗</a>
         {can(PERMISSIONS.POSTS_CREATE) && (
           <a href="/admin/posts/new" class="nav-cta">+ Nuevo post</a>

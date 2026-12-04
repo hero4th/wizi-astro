@@ -1,0 +1,432 @@
+---
+export const prerender = false;
+
+import "@/styles/global.css";
+import "@fontsource-variable/bricolage-grotesque";
+import "@fontsource-variable/hanken-grotesk";
+import "@fontsource/ibm-plex-mono/400.css";
+import "@fontsource/ibm-plex-mono/500.css";
+import { Icon } from "astro-icon/components";
+// @ts-ignore virtual module: the icon whitelist declared in astro.config.mjs
+import { config as iconConfig } from "virtual:astro-icon";
+import themeCss from "@/styles/global.css?raw";
+import { getSessionUser, hasPermission } from "@/lib/auth";
+import { PERMISSIONS } from "@/lib/permissions";
+
+const user = await getSessionUser(Astro.cookies);
+if (!user) return Astro.redirect("/admin/login", 303);
+if (!hasPermission(user, PERMISSIONS.POSTS_READ)) {
+  return Astro.redirect("/admin/sin-acceso", 303);
+}
+Astro.response.headers.set("X-Robots-Tag", "noindex, nofollow");
+
+// Tokens are read from the @theme block itself, so the kit cannot drift from global.css.
+const tokens = (prefix: string) =>
+  [...themeCss.matchAll(new RegExp("--" + prefix + "-([\\w-]+):\\s*([^;]+);", "g"))].map(([, name, value]) => ({ name, value }));
+const colors = tokens("color");
+const colorGroups = ["ink", "pearl", "teal"].map((group) => ({
+  group,
+  items: colors.filter((c) => c.name.startsWith(group)),
+}));
+const fonts = tokens("font");
+const shadows = tokens("shadow");
+const eases = tokens("ease");
+// astro-icon adds every installed @iconify-json set missing from include as ["*"] (line-md
+// here), so whole sets fall back to the names the site actually renders.
+const usedFromWholeSets: Record<string, string[]> = {
+  "line-md": ["search", "clipboard-list", "monitor-arrow-down-twotone", "pencil", "check-list-3"], // home/Methodology.astro
+};
+const iconSets = Object.entries(iconConfig.include as Record<string, string[]>).map(([set, names]) => ({
+  set,
+  whole: names.includes("*"),
+  names: names.includes("*") ? (usedFromWholeSets[set] ?? []) : names,
+}));
+const iconSnippet = 'import { Icon } from "astro-icon/components";\n<Icon name="ph:check-circle" class="size-5 text-teal-600" aria-hidden="true" />';
+
+type Demo = { title: string; source: string; html: string; note?: string; dark?: boolean };
+
+const typography: Demo[] = [
+  {
+    title: "Encabezados base",
+    source: "global.css (h1–h4: font-display, peso 560, tracking -0.025em)",
+    html: "<h1 class=\"text-5xl\">Encabezado 1</h1>\n<h2 class=\"text-4xl\">Encabezado 2</h2>\n<h3 class=\"text-2xl\">Encabezado 3</h3>\n<h4 class=\"text-xl\">Encabezado 4</h4>",
+    note: "Los tamaños no vienen de la base: cada sección los pone con utilidades de Tailwind.",
+  },
+  {
+    title: "Título de hero",
+    source: "components/home/Hero.astro",
+    dark: true,
+    html: "<h1 class=\"font-display text-[clamp(3rem,8vw,6rem)] leading-[0.98] font-semibold tracking-[-0.035em] text-white\">\n  Tu examen es <em class=\"text-teal-400 italic font-medium\">el comienzo.</em>\n</h1>",
+  },
+  {
+    title: "Título de sección con eyebrow",
+    source: "components/home/Testimonials.astro (eyebrow y accent-em: global.css)",
+    html: "<p class=\"eyebrow\">Casos de éxito</p>\n<h2 class=\"mt-4 max-w-xl text-4xl sm:text-5xl\">\n  Ellos ya lograron <em class=\"accent-em\">su meta.</em>\n</h2>",
+  },
+  {
+    title: "Título de sección oscura",
+    source: "components/home/WhyChooseUs.astro, MessageCTA.astro",
+    dark: true,
+    html: "<h2 class=\"font-display text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.1] tracking-tight text-pearl\">\n  Título de sección\n</h2>",
+  },
+  {
+    title: "Párrafo destacado",
+    source: "components/home/FinalCTA.astro",
+    dark: true,
+    html: "<p class=\"max-w-xl text-lg leading-relaxed text-ink-300\">\n  Conoce tu puntaje actual y prepárate para tu examen con nuestra prueba de diagnóstico gratuita.\n</p>",
+  },
+  {
+    title: "Etiqueta mono",
+    source: "components/LeadForm.tsx, Hero.astro, pages/contacto.astro",
+    html: "<p class=\"font-mono text-[11px] tracking-[0.16em] text-ink-500 uppercase\">Elige tu examen</p>",
+    note: "El tracking varía según el archivo: 0.16em, 0.2em, 0.22em y 0.24em. .eyebrow fija 0.22em y el color teal.",
+  },
+  {
+    title: "Texto largo del blog",
+    source: "global.css (.prose-pa), usado en pages/blog/[slug].astro",
+    html: "<div class=\"prose-pa\">\n  <h2>Subtítulo del artículo</h2>\n  <p>Párrafo con <strong>énfasis</strong> y un <a href=\"#tipografia\">enlace</a>.</p>\n  <ul><li>Elemento de lista</li></ul>\n  <blockquote>Cita destacada.</blockquote>\n</div>",
+  },
+];
+
+const surfaces: Demo[] = [
+  {
+    title: "container-edge",
+    source: "global.css; envuelve casi todas las secciones (Header, Hero, Footer, home/*)",
+    html: "<div class=\"container-edge uk-box\">.container-edge: máx. 80rem, 1.25rem de relleno lateral (2.5rem desde 40rem)</div>",
+    note: "La clase uk-box solo dibuja el borde en esta página.",
+  },
+  {
+    title: "hairline (fondo claro)",
+    source: "global.css; Programs.astro, FAQList.astro, Footer.astro…",
+    html: "<div class=\"hairline rounded-2xl p-6\">.hairline</div>\n<div class=\"hairline-t pt-4\">.hairline-t</div>\n<div class=\"hairline-b pb-4\">.hairline-b</div>",
+  },
+  {
+    title: "hairline-dim (fondo oscuro)",
+    source: "global.css; FinalCTA.astro, Methodology.astro, Guarantee.astro…",
+    dark: true,
+    html: "<div class=\"hairline-dim rounded-2xl p-6 text-pearl\">.hairline-dim</div>\n<div class=\"hairline-t-dim pt-4 text-pearl\">.hairline-t-dim</div>\n<div class=\"hairline-b-dim pb-4 text-pearl\">.hairline-b-dim</div>",
+  },
+  {
+    title: "glass / glass-dark",
+    source: "global.css; StickyCTA.astro, pages/cursos/[slug].astro",
+    html: "<div class=\"glass rounded-2xl p-6\">.glass</div>",
+  },
+  {
+    title: "Panel oscuro",
+    source: "components/home/FinalCTA.astro (modal de diagnóstico)",
+    dark: true,
+    html: "<div class=\"rounded-3xl bg-ink-900 p-8 shadow-panel hairline-dim\">\n  <p class=\"eyebrow !text-teal-400\">Diagnóstico gratuito</p>\n  <h3 class=\"mt-2 font-display text-2xl font-semibold tracking-tight text-pearl\">¿Qué examen quieres preparar?</h3>\n</div>",
+  },
+];
+
+const buttons: Demo[] = [
+  {
+    title: "2.1.1. Variantes",
+    source: "global.css (btn-primary, btn-ghost); pages/404.astro",
+    html: "<a href=\"#botones\" class=\"btn-primary\">Ir al inicio</a>\n<a href=\"#botones\" class=\"btn-ghost\">Ver programas</a>",
+  },
+  {
+    title: "Variante para fondo oscuro",
+    source: "global.css (btn-ghost-dark); components/home/FinalCTA.astro",
+    dark: true,
+    html: "<a href=\"#botones\" class=\"btn-primary\">Diagnóstico gratis</a>\n<a href=\"#botones\" class=\"btn-ghost-dark\">Contáctanos</a>",
+  },
+  {
+    title: "2.1.2. Tamaño compacto",
+    source: "StickyCTA.astro, home/BlogTeaser.astro, pages/blog/categoria/[categoria].astro",
+    html: "<a href=\"#botones\" class=\"btn-primary !px-5 !py-2.5 !text-[11px]\">Evaluación gratis</a>\n<a href=\"#botones\" class=\"btn-ghost !px-5 !py-2.5 !text-[11px]\">Ver todos los artículos</a>",
+  },
+  {
+    title: "Estilo display (CTA principal)",
+    source: "FinalCTA.astro, LeadForm.tsx, pages/contacto.astro, pages/cursos/[slug].astro, [slug]/precios.astro, toefl-ibt/precios.astro",
+    html: "<a href=\"#botones\" class=\"btn-primary !font-display !text-sm !font-bold !tracking-widest\">DIAGNÓSTICO GRATIS</a>",
+    note: "Se repite igual en 6 archivos con !important y no existe como clase. Hay variantes sueltas: MessageCTA.astro y Hero.astro usan !text-[15px] (Hero, además, tracking-wider) y blog/index.astro !text-xs sm:!text-sm.",
+  },
+  {
+    title: "2.1.3. Con icono",
+    source: "components/home/FinalCTA.astro",
+    dark: true,
+    html: "<a href=\"#botones\" class=\"btn-ghost-dark !font-display !text-sm !font-bold !tracking-widest\">\n  <svg class=\"size-5\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\">\n    <path d=\"M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9\" />\n    <path d=\"M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1\" />\n  </svg>\n  CONTÁCTANOS\n</a>",
+    note: "Los botones ya separan el icono con gap: 0.625rem.",
+  },
+  {
+    title: "2.1.4. Deshabilitado",
+    source: "components/LeadForm.tsx (disabled mientras se envía)",
+    html: "<button type=\"button\" class=\"btn-primary\" disabled>ABRIENDO WHATSAPP…</button>",
+    note: "global.css solo cambia el cursor a not-allowed: el botón no se ve distinto.",
+  },
+  {
+    title: "2.1.5. Envío de formulario",
+    source: "pages/contacto.astro, LeadForm.tsx (MessageCTA.astro con !text-[15px])",
+    html: "<button type=\"submit\" class=\"btn-primary !font-display !text-sm !font-bold !tracking-widest\">ENVIAR MENSAJE</button>",
+  },
+];
+
+// Same string as inputClass(false) in LeadForm.tsx
+const leadInput =
+  "w-full rounded-xl border bg-ink-950/50 px-4 py-3.5 text-[15px] text-pearl outline-none transition-all placeholder:text-ink-500 focus-visible:bg-ink-950 focus-visible:ring-1 border-ink-800 focus-visible:border-teal-500 focus-visible:ring-teal-500";
+const leadInputError =
+  "w-full rounded-xl border bg-ink-950/50 px-4 py-3.5 text-[15px] text-pearl outline-none transition-all placeholder:text-ink-500 focus-visible:bg-ink-950 focus-visible:ring-1 border-red-400/60 focus-visible:ring-red-400";
+const leadLabel = "font-mono text-[11px] tracking-[0.16em] text-ink-300 uppercase";
+
+const fields: Demo[] = [
+  {
+    title: "Campo con etiqueta",
+    source: "components/LeadForm.tsx",
+    dark: true,
+    html: "<div class=\"flex flex-col gap-2.5\">\n  <label for=\"uk-name\" class=\"" + leadLabel + "\">Nombre</label>\n  <input id=\"uk-name\" type=\"text\" autocomplete=\"off\" class=\"" + leadInput + "\" />\n</div>",
+  },
+  {
+    title: "Con error",
+    source: "components/LeadForm.tsx",
+    dark: true,
+    html: "<div class=\"flex flex-col gap-2.5\">\n  <label for=\"uk-email\" class=\"" + leadLabel + "\">Correo</label>\n  <input id=\"uk-email\" type=\"email\" autocomplete=\"off\" aria-invalid=\"true\" aria-describedby=\"uk-err-email\" class=\"" + leadInputError + "\" />\n  <p id=\"uk-err-email\" class=\"text-xs text-red-400\">Escribe un correo válido.</p>\n</div>",
+  },
+  {
+    title: "Área de texto",
+    source: "components/LeadForm.tsx",
+    dark: true,
+    html: "<div class=\"flex flex-col gap-2.5\">\n  <label for=\"uk-notes\" class=\"" + leadLabel + "\">Cuéntanos tu meta <span class=\"normal-case text-ink-500\">(opcional)</span></label>\n  <textarea id=\"uk-notes\" rows=\"3\" class=\"" + leadInput + " resize-none\"></textarea>\n</div>",
+  },
+];
+
+const selects: Demo[] = [
+  {
+    title: "Selector nativo",
+    source: "components/LeadForm.tsx",
+    dark: true,
+    html: "<div class=\"flex flex-col gap-2.5\">\n  <label for=\"uk-exam\" class=\"" + leadLabel + "\">Examen</label>\n  <select id=\"uk-exam\" class=\"" + leadInput + " appearance-none bg-ink-950/50 text-pearl cursor-pointer\">\n    <option class=\"bg-ink-900\">TOEFL iBT</option>\n    <option class=\"bg-ink-900\">SAT</option>\n  </select>\n</div>",
+  },
+];
+
+const links: Demo[] = [
+  {
+    title: "Enlace en texto largo",
+    source: "global.css (.prose-pa a)",
+    html: "<div class=\"prose-pa\"><p>Lee nuestra <a href=\"#enlaces\">guía completa</a>.</p></div>",
+  },
+  {
+    title: "Enlace en línea, fondo claro",
+    source: "pages/marketing-tesari/index.astro, privacidad.astro",
+    html: "<a href=\"#enlaces\" class=\"text-teal-700 underline underline-offset-2\">Aviso de privacidad</a>",
+  },
+  {
+    title: "Enlace en línea, fondo oscuro",
+    source: "components/LeadForm.tsx",
+    dark: true,
+    html: "<a href=\"#enlaces\" class=\"font-medium text-ink-300 underline underline-offset-2 transition-colors hover:text-teal-400\">aviso de privacidad</a>",
+  },
+];
+
+const nav = [
+  { id: "fundamentos", label: "1. Fundamentos", items: [
+    ["colores", "1.1. Colores"], ["tipografia", "1.2. Tipografía"], ["iconos", "1.3. Iconos"],
+    ["sombras", "1.4. Sombras y movimiento"], ["contenedores", "1.5. Contenedores y superficies"],
+  ] },
+  { id: "atomos", label: "2. Átomos", items: [
+    ["botones", "2.1. Botones"], ["campos", "2.2. Campos de texto"], ["selector", "2.3. Selector"], ["enlaces", "2.4. Enlaces"],
+  ] },
+];
+
+const atomSections = [
+  { id: "campos", title: "2.2. Campos de texto", intro: "Solo existen en el formulario oscuro de LeadForm.tsx. El sitio no tiene checkbox ni radio públicos.", demos: fields },
+  { id: "selector", title: "2.3. Selector", intro: "Mismo estilo que los campos, sin la flecha nativa.", demos: selects },
+  { id: "enlaces", title: "2.4. Enlaces", intro: "No hay una clase de enlace: cada contexto repite sus utilidades.", demos: links },
+];
+---
+
+<!doctype html>
+<html lang="es-MX">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>UI Kit | Blog Admin</title>
+  </head>
+  <body>
+    <div class="uk-layout">
+      <aside class="uk-sidebar">
+        <nav aria-label="Índice del UI Kit">
+          <ul>
+            {nav.map((s) => (
+              <li>
+                <a class="font-semibold" href={"#" + s.id}>{s.label}</a>
+                <ul class="uk-subnav">
+                  {s.items.map(([id, label]) => <li><a href={"#" + id}>{label}</a></li>)}
+                </ul>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      </aside>
+
+      <main class="uk-content">
+        <section id="fundamentos">
+          <h1 class="text-4xl">1. Fundamentos</h1>
+          <p class="uk-text">Base visual del sitio público, tomada de <code>src/styles/global.css</code> y de los componentes reales.</p>
+        </section>
+
+        <section id="colores">
+          <h2 class="uk-h2">1.1. Colores</h2>
+          <p class="uk-text">Tokens del bloque <code>@theme</code>. Cada uno genera utilidades de Tailwind (<code>bg-teal-500</code>, <code>text-ink-300</code>…) y la variable <code>var(--color-*)</code>.</p>
+          {colorGroups.map(({ group, items }) => (
+            <>
+              <h3 class="uk-h3">{group}</h3>
+              <ul class="uk-grid">
+                {items.map((c) => (
+                  <li class="uk-color">
+                    <span class="uk-swatch" style={"background: var(--color-" + c.name + ")"}></span>
+                    <span><code>{c.name}</code><br /><code>{c.value}</code></span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ))}
+          <p class="uk-note"><code>body</code> usa <code>pearl</code> de fondo e <code>ink-950</code> de texto. La selección y el foco usan <code>teal-500</code>. Los rojos de error (<code>red-400</code>) son de la paleta por defecto de Tailwind; los avisos de <code>.prose-pa</code> usan hex literales.</p>
+        </section>
+
+        <section id="tipografia">
+          <h2 class="uk-h2">1.2. Tipografía</h2>
+          <h3 class="uk-h3">Familias</h3>
+          {fonts.map((f) => (
+            <p class="uk-sample" style={"font-family: var(--font-" + f.name + ")"}>
+              <span class="text-2xl">Professional Academy</span><br />
+              <code>font-{f.name}</code> · <code>{f.value}</code>
+            </p>
+          ))}
+          <p class="uk-text"><code>body</code> usa <code>font-body</code>; <code>h1</code>–<code>h4</code> usan <code>font-display</code>; <code>font-mono</code> va en etiquetas, eyebrows y botones.</p>
+          {typography.map((d) => (
+            <div class="uk-item">
+              <h3 class="uk-h3">{d.title}</h3>
+              <p class="uk-source">{d.source}</p>
+              <div class:list={["uk-demo", { "uk-dark": d.dark }]}><Fragment set:html={d.html} /></div>
+              <pre class="uk-code"><code>{d.html}</code></pre>
+              {d.note && <p class="uk-note">{d.note}</p>}
+            </div>
+          ))}
+        </section>
+
+        <section id="iconos">
+          <h2 class="uk-h2">1.3. Iconos</h2>
+          <p class="uk-text">astro-icon con los sets de Iconify. De <code>ph</code> y <code>simple-icons</code> solo se renderizan los nombres listados en <code>astro.config.mjs</code> (<code>icon.include</code>); para usar otro hay que añadirlo ahí. <code>line-md</code> está instalado y no aparece en la lista, así que astro-icon carga el set entero.</p>
+          {iconSets.map(({ set, whole, names }) => (
+            <>
+              <h3 class="uk-h3">{set}</h3>
+              {whole && <p class="uk-source">Set completo (no está en icon.include). Abajo, solo los que usa el sitio.</p>}
+              <ul class="uk-icons">
+                {names.map((n) => (
+                  <li><Icon name={set + ":" + n} class="uk-icon" aria-hidden="true" />{n}</li>
+                ))}
+              </ul>
+            </>
+          ))}
+          <pre class="uk-code"><code>{iconSnippet}</code></pre>
+        </section>
+
+        <section id="sombras">
+          <h2 class="uk-h2">1.4. Sombras y movimiento</h2>
+          <ul class="uk-grid">
+            {shadows.map((s) => (
+              <li>
+                <div class="uk-shadow" style={"box-shadow: var(--shadow-" + s.name + ")"}></div>
+                <code>shadow-{s.name}</code>
+              </li>
+            ))}
+          </ul>
+          <table class="uk-table">
+            <thead><tr><th>Curva</th><th>Valor</th></tr></thead>
+            <tbody>
+              {eases.map((e) => <tr><td><code>ease-{e.name}</code></td><td><code>{e.value}</code></td></tr>)}
+            </tbody>
+          </table>
+          <p class="uk-note">Las animaciones de entrada usan <code>data-reveal</code> y <code>data-reveal-line</code>, activadas por <code>src/scripts/motion.ts</code>, que esta página no carga.</p>
+        </section>
+
+        <section id="contenedores">
+          <h2 class="uk-h2">1.5. Contenedores y superficies</h2>
+          {surfaces.map((d) => (
+            <div class="uk-item">
+              <h3 class="uk-h3">{d.title}</h3>
+              <p class="uk-source">{d.source}</p>
+              <div class:list={["uk-demo", "uk-stack", { "uk-dark": d.dark }]}><Fragment set:html={d.html} /></div>
+              <pre class="uk-code"><code>{d.html}</code></pre>
+              {d.note && <p class="uk-note">{d.note}</p>}
+            </div>
+          ))}
+        </section>
+
+        <section id="atomos" class="uk-section">
+          <h1 class="text-4xl">2. Átomos</h1>
+          <p class="uk-text">Elementos mínimos reutilizados en el sitio público.</p>
+        </section>
+
+        <section id="botones">
+          <h2 class="uk-h2">2.1. Botones</h2>
+          <p class="uk-text">Tres utilidades en <code>global.css</code>: <code>btn-primary</code>, <code>btn-ghost</code> y <code>btn-ghost-dark</code>. Funcionan en <code>a</code> y <code>button</code>.</p>
+          {buttons.map((d) => (
+            <div class="uk-item">
+              <h3 class="uk-h3">{d.title}</h3>
+              <p class="uk-source">{d.source}</p>
+              <div class:list={["uk-demo", "uk-row", { "uk-dark": d.dark }]}><Fragment set:html={d.html} /></div>
+              <pre class="uk-code"><code>{d.html}</code></pre>
+              {d.note && <p class="uk-note">{d.note}</p>}
+            </div>
+          ))}
+        </section>
+
+        {atomSections.map((s) => (
+          <section id={s.id}>
+            <h2 class="uk-h2">{s.title}</h2>
+            <p class="uk-text">{s.intro}</p>
+            {s.demos.map((d) => (
+              <div class="uk-item">
+                <h3 class="uk-h3">{d.title}</h3>
+                <p class="uk-source">{d.source}</p>
+                <div class:list={["uk-demo", "uk-narrow", { "uk-dark": d.dark }]}><Fragment set:html={d.html} /></div>
+                <pre class="uk-code"><code>{d.html}</code></pre>
+              </div>
+            ))}
+          </section>
+        ))}
+      </main>
+    </div>
+  </body>
+</html>
+
+<style>
+  /* Page-only styles, prefixed uk- so nothing leaks onto the demos */
+  .uk-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); align-items: start; }
+  .uk-sidebar { position: sticky; top: 0; max-height: 100vh; overflow-y: auto; padding: 1.5rem 1rem 2.5rem; font-size: 0.9rem; border-right: 1px solid var(--color-ink-100); }
+  .uk-sidebar a { text-decoration: none; }
+  .uk-sidebar a:hover { color: var(--color-teal-700); }
+  .uk-subnav { padding: 0.25rem 0 0.75rem 0.85rem; line-height: 1.8; }
+  .uk-content { max-width: 1100px; padding: 2rem 2rem 5rem; }
+  .uk-content [id] { scroll-margin-top: 1.5rem; }
+  .uk-section { margin-top: 4rem; }
+  .uk-h2 { font-size: 1.75rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid var(--color-ink-100); }
+  .uk-h3 { font-size: 1.15rem; margin-top: 2rem; }
+  .uk-text { margin-top: 0.75rem; max-width: 70ch; line-height: 1.6; color: var(--color-ink-600); }
+  .uk-source { margin-top: 0.25rem; font-family: var(--font-mono); font-size: 0.75rem; color: var(--color-ink-400); }
+  .uk-note { margin-top: 0.75rem; padding: 0.6rem 0.9rem; border-left: 3px solid var(--color-teal-600); background: var(--color-ink-50); font-size: 0.875rem; line-height: 1.5; }
+  .uk-demo { margin-top: 0.75rem; padding: 1.5rem; border: 1px solid var(--color-ink-100); border-radius: 12px 12px 0 0; background: #fff; overflow-x: auto; }
+  .uk-dark { background: var(--color-ink-950); }
+  .uk-row { display: flex; flex-wrap: wrap; gap: 0.75rem; align-items: center; }
+  .uk-stack { display: flex; flex-direction: column; gap: 1rem; }
+  .uk-narrow { padding-right: max(1.5rem, calc(100% - 460px)); }
+  .uk-code { margin: 0; padding: 1rem; border: 1px solid var(--color-ink-100); border-top: 0; border-radius: 0 0 12px 12px; background: var(--color-ink-50); font-family: var(--font-mono); font-size: 0.75rem; line-height: 1.6; overflow-x: auto; white-space: pre; }
+  .uk-content :not(pre) > code { font-family: var(--font-mono); font-size: 0.85em; overflow-wrap: anywhere; }
+  .uk-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 1.25rem; margin-top: 1rem; font-size: 0.8rem; }
+  .uk-color { display: flex; gap: 0.75rem; align-items: center; }
+  .uk-swatch { flex: none; width: 44px; height: 44px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgb(6 10 10 / 0.12); }
+  .uk-sample { margin-top: 1rem; font-size: 0.8rem; }
+  .uk-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 1.25rem 0.75rem; margin-top: 1rem; text-align: center; font-size: 0.75rem; }
+  .uk-icon { display: block; width: 28px; height: 28px; margin: 0 auto 0.5rem; }
+  .uk-shadow { height: 80px; margin-bottom: 0.75rem; border-radius: 12px; background: #fff; }
+  .uk-table { width: 100%; margin-top: 1.5rem; border-collapse: collapse; font-size: 0.875rem; }
+  .uk-table th, .uk-table td { padding: 0.6rem 0.75rem; border-bottom: 1px solid var(--color-ink-100); text-align: left; }
+  :global(.uk-box) { padding-block: 1rem; outline: 1px dashed var(--color-ink-300); }
+  @media (max-width: 900px) {
+    .uk-layout { grid-template-columns: minmax(0, 1fr); }
+    .uk-sidebar { position: static; max-height: none; border-right: 0; border-bottom: 1px solid var(--color-ink-100); }
+  }
+</style>
