@@ -1,5 +1,5 @@
 import { SITE } from "@/data/site";
-import type { Program } from "@/data/programs";
+import { coursePath, pricingPath, type Program } from "@/data/programs";
 
 const ORG_ID = `${SITE.url}/#organization`;
 
@@ -13,13 +13,20 @@ export function organizationSchema() {
     logo: `${SITE.url}/logo.svg`,
     description: SITE.description,
     telephone: SITE.phone,
-    address: postalAddress(),
+    email: SITE.email,
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: SITE.address.street,
+      addressLocality: SITE.address.city,
+      addressRegion: SITE.address.state,
+      postalCode: SITE.address.postalCode,
+      addressCountry: SITE.address.country,
+    },
     sameAs: Object.values(SITE.social),
   };
 }
 
-/** Email only where the page shows it (contacto). */
-export function localBusinessSchema(opts: { email?: boolean } = {}) {
+export function localBusinessSchema() {
   return {
     "@type": "LocalBusiness",
     "@id": `${SITE.url}/#localbusiness`,
@@ -27,20 +34,16 @@ export function localBusinessSchema(opts: { email?: boolean } = {}) {
     image: `${SITE.url}/og-default.png`,
     url: SITE.url,
     telephone: SITE.phone,
-    ...(opts.email && { email: SITE.email }),
-    address: postalAddress(),
+    priceRange: "$$",
+    address: {
+      "@type": "PostalAddress",
+      streetAddress: SITE.address.street,
+      addressLocality: SITE.address.city,
+      addressRegion: SITE.address.state,
+      postalCode: SITE.address.postalCode,
+      addressCountry: SITE.address.country,
+    },
     parentOrganization: { "@id": ORG_ID },
-  };
-}
-
-/** Only the address fields shown in the footer. */
-function postalAddress() {
-  return {
-    "@type": "PostalAddress",
-    streetAddress: SITE.address.street,
-    addressLocality: SITE.address.city,
-    addressRegion: SITE.address.state,
-    addressCountry: SITE.address.country,
   };
 }
 
@@ -55,27 +58,33 @@ export function websiteSchema() {
   };
 }
 
-/** `withPrice` only when the page shows `program.priceMXN` (default comparison table). */
-export function courseSchema(program: Program, opts: { withPrice?: boolean } = {}) {
-  const url = normalizeUrl(`/cursos/${program.slug}`);
+export function courseSchema(program: Program) {
   return {
     "@type": "Course",
-    "@id": `${url}#course`,
-    name: `Curso ${program.exam}`,
+    "@id": `${SITE.url}${coursePath(program.slug)}/#course`,
+    name: `Curso ${program.exam} | ${SITE.name}`,
     description: program.description,
-    url,
+    url: `${SITE.url}${coursePath(program.slug)}`,
     provider: { "@id": ORG_ID },
     inLanguage: "es-MX",
-    ...(opts.withPrice && {
-      offers: {
-        "@type": "Offer",
-        price: program.priceMXN,
-        priceCurrency: "MXN",
-        availability: "https://schema.org/InStock",
-        url,
-        category: "Paid",
+    offers: {
+      "@type": "AggregateOffer",
+      lowPrice: program.priceFromMXN ?? program.priceMXN,
+      highPrice: program.priceToMXN ?? program.priceMXN,
+      priceCurrency: "MXN",
+      availability: "https://schema.org/InStock",
+      url: `${SITE.url}${pricingPath(program.slug)}`,
+      category: "Paid",
+    },
+    hasCourseInstance: {
+      "@type": "CourseInstance",
+      courseMode: "Online",
+      courseWorkload: `PT${program.hours}H`,
+      instructor: {
+        "@type": "Person",
+        name: `Tutores certificados ${program.exam}`,
       },
-    }),
+    },
   };
 }
 
@@ -97,14 +106,14 @@ export function breadcrumbSchema(items: { name: string; url: string }[]) {
       "@type": "ListItem",
       position: i + 1,
       name: item.name,
-      item: normalizeUrl(item.url),
+      item: item.url,
     })),
   };
 }
 
 export function articleSchema(opts: {
   title: string;
-  description?: string;
+  description: string;
   url: string;
   datePublished: string;
   dateModified?: string;
@@ -119,7 +128,7 @@ export function articleSchema(opts: {
   return {
     "@type": "Article",
     headline: opts.title,
-    ...(opts.description && { description: opts.description }),
+    description: opts.description,
     url,
     inLanguage: "es-MX",
     datePublished: opts.datePublished,
@@ -133,10 +142,10 @@ export function articleSchema(opts: {
   };
 }
 
-/** Absolute URL with a trailing slash, same as the canonical (Netlify 301s `/ruta` to `/ruta/`). */
+/** Absolute, slash-free URL for schema nodes. */
 function normalizeUrl(value: string): string {
   const url = new URL(value, SITE.url);
-  if (url.pathname !== "/") url.pathname = `${url.pathname.replace(/\/+$/, "")}/`;
+  if (url.pathname !== "/") url.pathname = url.pathname.replace(/\/+$/, "");
   return url.href;
 }
 

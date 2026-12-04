@@ -41,12 +41,14 @@ export const METRICS = [
 ] as const;
 
 export const NAV_LINKS = [
-  { label: "Cursos", href: "/cursos", children: [
-    { label: "TOEFL iBT", href: "/cursos/toefl-ibt" },
-    { label: "SAT", href: "/cursos/sat" },
-    { label: "GRE", href: "/cursos/gre" },
-    { label: "GMAT", href: "/cursos/gmat" },
-    { label: "PAA", href: "/cursos/paa" },
+  { label: "Cursos", children: [
+    { label: "TOEFL iBT", href: "/toefl-ibt" },
+    { label: "SAT", href: "/sat" },
+    { label: "GRE", href: "/gre" },
+    { label: "GMAT", href: "/gmat" },
+    { label: "PAA", href: "/paa" },
+    { label: "PIENSE II", href: "/piense-ii" },
+    { label: "ACT", href: "/act" },
   ]},
   { label: "Testimonios", href: "/testimonios" },
   { label: "Blog", href: "/blog" },

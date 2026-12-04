@@ -3,10 +3,12 @@ import Base from "@/layouts/Base.astro";
 import FinalCTA from "@/components/home/FinalCTA.astro";
 import WhyChooseUs from "@/components/home/WhyChooseUs.astro";
 import { TESTIMONIALS } from "@/data/testimonials";
-import { PROGRAMS } from "@/data/programs";
+import { MIGRATED_COURSE_SLUGS, PROGRAMS } from "@/data/programs";
+import { SITE } from "@/data/site";
+import { breadcrumbSchema } from "@/lib/schema";
 
 export function getStaticPaths() {
-  return PROGRAMS.map((program) => ({
+  return PROGRAMS.filter((p) => !MIGRATED_COURSE_SLUGS.has(p.slug)).map((program) => ({
     params: { slug: program.slug },
     props: { program },
   }));
@@ -26,6 +28,12 @@ const courseTestimonials = TESTIMONIALS.filter((t) => {
 <Base
   title={`Testimonios del curso ${program.exam} | Professional Academy`}
   description={`Historias reales de alumnos que alcanzaron su puntaje objetivo en el examen ${program.exam} con Professional Academy.`}
+  schema={[breadcrumbSchema([
+    { name: "Inicio", url: SITE.url },
+    { name: "Cursos", url: `${SITE.url}/#programas` },
+    { name: program.exam, url: `${SITE.url}/cursos/${program.slug}` },
+    { name: "Testimonios", url: `${SITE.url}/cursos/${program.slug}/testimonios` },
+  ])]}
 >
   <!-- Hero con collage de alumnos al fondo -->
   <section id="testimonials-hero" class="relative overflow-hidden pt-40 pb-24 sm:pt-44">
